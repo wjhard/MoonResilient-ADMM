@@ -15,7 +15,7 @@ pub fn components(
     raise Input("negative graph size")
   }
   let adj : Array[Array[Int32]] = Array::makei(count, _ => [])
-  let seen : Map[(Int32, Int32), Bool] = {}
+  let seen : Map[(Int32, Int32), Bool] = Map([])
   for e in edges {
     let a = Int32::min(e.a, e.b)
     let b = Int32::max(e.a, e.b)
