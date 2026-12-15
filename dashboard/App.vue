@@ -1,0 +1,548 @@
+<script setup>
+import { ref, shallowRef, computed, watch, onUnmounted } from 'vue'
+import {
+  Activity,
+  Unplug,
+  SlidersHorizontal,
+  Play,
+  Pause,
+  RotateCcw,
+  Download,
+  StepForward,
+  Zap,
+  Factory,
+  Server,
+  ShieldCheck,
+  Network,
+  X,
+  Signal,
+  GitFork,
+  BarChart3,
+  SquareTerminal,
+  RefreshCcw,
+  Link2Off,
+  CheckCircle2,
+  CircleDot,
+} from '@lucide/vue'
+import NetworkMap from './Network.vue'
+import Comparison from './Comparison.vue'
+import { createRun } from './simulation.js'
+import {
+  algorithms,
+  defaults,
+  allocation,
+  units,
+  modeLabels,
+  faults,
+  pct,
+  fmt,
+  id,
+  nodeLabel,
+  linkLabel,
+} from './metrics.js'
+
+const scenes = ['虚拟电厂', '边缘计算', '工业物联网']
+const icons = [Zap, Server, Factory]
+const config = ref({ ...defaults })
+const draft = ref({})
+const frame = shallowRef()
+const run = shallowRef()
+const playing = ref(false),
+  speed = ref(1)
+const selected = ref(0),
+  settings = ref(),
+  faultsPanel = ref(),
+  failure = ref('')
+const node = ref(0),
+  edge = ref(0),
+  kind = ref(6),
+  lag = ref(5),
+  drop = ref(0.8)
+const unit = computed(() => units[config.value.scene])
+const algorithm = computed(() => algorithms[config.value.algorithm])
+const finished = computed(() => frame.value?.step >= config.value.steps)
+const current = computed(() => frame.value.nodes.find((n) => n.id === selected.value))
+const faultLink = computed(() => kind.value > 0 && kind.value <= 3)
+const faultNode = computed(() => kind.value === 4 || kind.value === 5)
+const power = computed(() => allocation(frame.value))
+const latestTransition = computed(() => frame.value.events.findLast((e) => e.includes(' -> ')))
+const alerts = computed(() => frame.value.events.filter((e) => e !== latestTransition.value).reverse())
+const recovered = computed(() => {
+  const end = frame.value.step
+  const restore = run.value.injections.findLast((e) => e.kind === 0)
+  if (!restore) return ''
+  const since = restore.afterStep
+  const t = run.value.frames.find((f) => f.step > since && f.mode === 'Global')
+  return t ? '恢复全局用时 ' + (t.step - since) + ' 步' : '恢复后 ' + (end - since) + ' 步仍未全局协同'
+})
+const metrics = computed(() => {
+  const f = frame.value
+  return [
+    [
+      '链路质量',
+      pct(f.quality),
+      (f) => f.quality,
+      '平均延迟 ' + f.latency.toFixed(2) + ' 步',
+      Signal,
+      'var(--mint)',
+    ],
+    [
+      '资源分配 · ' + unit.value,
+      fmt(power.value, 1),
+      allocation,
+      '需求 ' + fmt(f.demand, 1) + ' · 未满足 ' + fmt(f.unmet),
+      BarChart3,
+      'var(--blue)',
+    ],
+    ['目标成本', fmt(f.cost), (f) => f.cost, '与参考解绝对偏差 ' + fmt(f.gap), Activity, 'var(--amber)'],
+    [
+      '发送节省率',
+      pct(f.saving),
+      (f) => f.saving,
+      '发送 ' + f.sent + ' · 接收 ' + f.received,
+      GitFork,
+      'var(--violet)',
+    ],
+  ]
+})
+function spark(metric) {
+  const points = run.value.frames.slice(-60).map(metric)
+  const min = Math.min(...points),
+    max = Math.max(...points)
+  return points
+    .map(
+      (v, i) =>
+        (i ? 'L' : 'M') +
+        (i * 76) / Math.max(points.length - 1, 1) +
+        ' ' +
+        (max === min ? 15 : 27 - ((v - min) * 24) / (max - min)),
+    )
+    .join(' ')
+}
+function guarded(action) {
+  try {
+    action()
+  } catch (e) {
+    failure.value = String(e)
+    playing.value = false
+  }
+}
+function start(cfg, auto = false, warmup = 0) {
+  playing.value = false
+  failure.value = ''
+  guarded(() => {
+    const r = createRun(cfg)
+    for (let i = 0; i < warmup; i++) r.advance()
+    run.value = r
+    config.value = { ...cfg }
+    frame.value = r.frames.at(-1)
+    selected.value = node.value = edge.value = 0
+    playing.value = auto
+  })
+}
+function step() {
+  guarded(() => {
+    frame.value = run.value.advance()
+  })
+  if (finished.value) playing.value = false
+}
+function stepOnce() {
+  playing.value = false
+  step()
+}
+function applySettings() {
+  settings.value.close()
+  start(draft.value, true)
+}
+function toggle() {
+  if (finished.value) start(config.value, true)
+  else playing.value = !playing.value
+}
+function openConfig() {
+  draft.value = { ...config.value }
+  settings.value.showModal()
+}
+function openFault(which = 6, e = null) {
+  if (finished.value) return
+  node.value = selected.value
+  if (e) edge.value = frame.value.edges.findIndex((item) => item.a === e.a && item.b === e.b)
+  kind.value = which
+  faultsPanel.value.showModal()
+}
+function inject(k) {
+  if (finished.value) return
+  const line = frame.value.edges[edge.value]
+  const [a, b] = k >= 1 && k <= 3 ? [line.a, line.b] : [k === 4 || k === 5 ? node.value : 0, 0]
+  guarded(() => {
+    frame.value = run.value.inject(k, a, b, k === 1 ? lag.value : k === 2 ? drop.value : 0)
+  })
+  if (finished.value) playing.value = false
+  faultsPanel.value.close()
+}
+function download() {
+  const output = new Blob([JSON.stringify(run.value)], { type: 'application/json' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(output)
+  a.download =
+    'moonresilient-' +
+    ['vpp', 'edge', 'iiot'][config.value.scene] +
+    '-' +
+    config.value.seed +
+    '-t' +
+    frame.value.step +
+    '.json'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+}
+let timer
+watch([playing, speed], () => {
+  clearInterval(timer)
+  if (playing.value) timer = setInterval(step, 300 / speed.value)
+})
+onUnmounted(() => clearInterval(timer))
+// On first load, populate a short trace by stepping both solvers.
+start(defaults, true, 20)
+</script>
+
+<template>
+  <nav>
+    <div class="wrap navbar">
+      <div class="brand"><img src="./mark.svg" alt="" width="35" />MoonResilient <small>ADMM</small></div>
+      <div class="scenes">
+        <button
+          v-for="(s, i) in scenes"
+          :key="s"
+          :aria-pressed="config.scene === i"
+          @click="start({ ...config, scene: i }, true)"
+        >
+          <component :is="icons[i]" />{{ s }}
+        </button>
+      </div>
+      <div class="end">
+        <span class="status"><b></b>MoonBit 本地仿真</span
+        ><button aria-label="导出 JSON" @click="download" :disabled="!frame"><Download />导出 JSON</button>
+      </div>
+    </div>
+  </nav>
+  <main class="wrap">
+    <p v-if="failure" role="alert">{{ failure }} <button @click="start(defaults)">恢复默认参数</button></p>
+    <template v-if="frame && !failure">
+      <div class="tools">
+        <div class="controls">
+          <button class="primary" @click="toggle">
+            <Pause v-if="playing" /><Play v-else />{{
+              playing ? '暂停' : finished ? '重跑' : frame.step ? '继续' : '开始'
+            }}
+          </button>
+          <button
+            title="单步"
+            aria-label="单步"
+            :disabled="finished"
+            @click="stepOnce"
+          >
+            <StepForward />
+          </button>
+          <button title="重置" aria-label="重置" @click="start(config)"><RotateCcw /></button>
+          <select v-model="speed" aria-label="运行速度">
+            <option v-for="s in [0.5, 1, 2, 4, 8]" :key="s" :value="s">{{ s }}×</option>
+          </select>
+        </div>
+        <div class="step">
+          <span>{{ finished ? '已结束' : playing ? '迭代中' : '已暂停' }}</span
+          ><strong>{{ frame.step }}</strong
+          ><span>/ {{ config.steps }}</span>
+          <div class="track"><b :style="{ width: pct(frame.step / config.steps) }"></b></div>
+        </div>
+        <div class="actions">
+          <span class="config">{{ algorithm }} · SEED {{ config.seed }}</span>
+          <button @click="openConfig"><SlidersHorizontal />实验参数</button>
+          <button class="fault" :disabled="finished" @click="openFault()"><Unplug />故障注入</button>
+          <button :disabled="finished" @click="inject(0)"><RefreshCcw />网络恢复</button>
+        </div>
+      </div>
+      <div class="kpis">
+        <section
+          v-for="([name, value, metric, sub, icon, color], i) in metrics"
+          :key="name"
+          class="panel kpi"
+          :style="{ '--accent': color }"
+          :title="
+            i === 3
+              ? '相对当轮有效边每步双向全发的累计节省，分区期间不计停用边。'
+              : i === 2
+                ? '未满足约束时，成本偏差不能视为最优性证据。'
+                : '小图为最近 60 帧，各自缩放。'
+          "
+        >
+          <h3><component :is="icon" />{{ name }}</h3>
+          <div>
+            <strong>{{ value }}</strong>
+            <svg viewBox="0 0 76 32" width="76" height="32" aria-hidden="true">
+              <defs>
+                <linearGradient :id="'fill' + i" x1="0" y1="0" x2="0" y2="1">
+                  <stop :stop-color="color" stop-opacity=".22" />
+                  <stop offset="1" :stop-color="color" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <path :d="spark(metric) + 'L76 32H0Z'" :fill="'url(#fill' + i + ')'" />
+              <path
+                :d="spark(metric)"
+                fill="none"
+                :stroke="color"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+          <small>{{ sub }}</small>
+        </section>
+      </div>
+      <div class="workspace" :class="[frame.mode, { playing }]">
+        <section class="panel topology">
+          <header>
+            <h2>
+              <Network />通信拓扑
+              <small
+                >{{ frame.nodes.length }} 个节点 ·
+                {{ frame.edges.filter((e) => e.active).length }} 条有效边</small
+              >
+            </h2>
+            <span class="mode"><b></b>{{ modeLabels[frame.mode] }}</span>
+          </header>
+          <NetworkMap
+            :frame="frame"
+            :scene="config.scene"
+            :selected="selected"
+            @pick="(i) => (selected = i)"
+            @inspect="(e) => openFault(3, e)"
+          />
+          <div class="caption">
+            <span><b></b>正常</span><span><b></b>弱链路</span><span><b></b>停用</span>
+            <small>点击节点查看详情，点击链路注入故障</small>
+          </div>
+        </section>
+        <section class="panel resources">
+          <header>
+            <h2>
+              <BarChart3 />节点分配 <small>{{ unit }}</small>
+            </h2>
+            <span class="state" :class="{ ok: frame.converged }"
+              ><CheckCircle2 v-if="frame.converged" /><CircleDot v-else />{{
+                frame.converged ? '已收敛' : '未收敛'
+              }}</span
+            >
+          </header>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>节点</th>
+                  <th>簇</th>
+                  <th>分配 / 上限</th>
+                  <th title="资源分配绝对值 / 上限，储能负值代表充电">利用率</th>
+                  <th>信任</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="n in frame.nodes"
+                  :key="n.id"
+                  :class="{ picked: n.id === selected, offline: !n.online }"
+                  @click="selected = n.id"
+                >
+                  <td>
+                    <button @click="selected = n.id"><b></b>{{ nodeLabel(config.scene, n.id) }}</button>
+                  </td>
+                  <td>{{ id(n.cluster) }}</td>
+                  <td>
+                    {{ n.x.toFixed(2) }} <span>/ {{ n.hi.toFixed(1) }}</span>
+                  </td>
+                  <td>
+                    <div class="meter">
+                      <div class="track">
+                        <b :style="{ width: pct(Math.max(0, Math.min(1, Math.abs(n.x) / n.hi))) }"></b>
+                      </div>
+                      {{ pct(Math.abs(n.x) / n.hi, 0) }}
+                    </div>
+                  </td>
+                  <td :class="{ warn: n.trust < 0.5 }">{{ pct(n.trust, 0) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="detail">
+            <div>
+              <strong
+                ><ShieldCheck />{{ nodeLabel(config.scene, selected) }} ·
+                {{ current.online ? '已接入' : '已隔离' }}</strong
+              >
+              <small
+                >需求 {{ fmt(current.demand) }} · 下限 {{ fmt(current.lo) }} {{ unit }}
+                <template v-if="config.scene === 0 && selected % 3 === 2">
+                  · 期末 SOC {{ pct(0.55 - current.x / 40) }}</template
+                >
+                <template v-if="config.scene === 1">
+                  · 总满足率 {{ pct(Math.max(0, 1 - frame.unmet / frame.demand)) }}</template
+                >
+              </small>
+            </div>
+            <button @click="openFault(4)" :disabled="finished"><Link2Off />节点测试</button>
+          </div>
+        </section>
+        <Comparison :history="run.frames" :frame="frame" :algorithm="algorithm" />
+        <section class="panel audit">
+          <header>
+            <h2><SquareTerminal />运行日志</h2>
+            <small>模式切换 {{ frame.switches }} 次 · 最近 32 条</small>
+          </header>
+          <div class="residuals">
+            <span
+              v-for="[k, label] in [
+                ['balance', '平衡误差'],
+                ['primal', '原始残差'],
+                ['dual', '对偶残差'],
+              ]"
+              :key="k"
+              >{{ label }}<strong>{{ fmt(frame[k], 3) }}</strong></span
+            >
+          </div>
+          <div class="log">
+            <p v-if="recovered" class="ok">{{ recovered }}</p>
+            <p v-if="latestTransition" class="transition">{{ latestTransition }}</p>
+            <p
+              v-for="(event, i) in alerts"
+              :key="i"
+              :class="{ warn: /invalid|timeout=true|online=false/.test(event), ok: event.includes(' -> ') }"
+            >
+              {{ event }}
+            </p>
+            <p v-if="!alerts.length && !latestTransition" class="sub">
+              基础丢包率 {{ pct(config.loss) }} · 最大延迟 {{ config.delay }} 步 · 随机种子
+              {{ config.seed }}
+            </p>
+            <p class="sub">t=0 {{ scenes[config.scene] }} · {{ algorithm }} · {{ config.n }} 节点</p>
+          </div>
+          <div class="caption">
+            <span>容量缺口 {{ fmt(frame.shortage) }}</span
+            ><span>丢失 {{ frame.lost }}</span
+            ><small>标准 ADMM 发送 {{ frame.standard.sent }}</small>
+          </div>
+        </section>
+      </div>
+      <footer>
+        仿真步与物理时间无对应关系。成本偏差须结合平衡误差及各簇缺口解读。发送节省率以有效链路全发为基准。
+      </footer>
+      <dialog ref="settings">
+        <form
+          @submit.prevent="applySettings"
+        >
+          <header>
+            <h2><SlidersHorizontal />实验参数</h2>
+            <button type="button" aria-label="关闭" @click="settings.close()"><X /></button>
+          </header>
+          <div class="fields">
+            <label
+              >协调算法<select v-model="draft.algorithm">
+                <option v-for="(a, i) in algorithms" :value="i" :key="a">{{ a }}</option>
+              </select></label
+            >
+            <label>节点数<input v-model.number="draft.n" required type="number" min="4" max="100" /></label>
+            <label
+              >随机种子<input v-model.number="draft.seed" type="number" required min="0" max="2147483647"
+            /></label>
+            <label
+              >迭代上限<input v-model.number="draft.steps" type="number" required min="1" max="2000"
+            /></label>
+            <label
+              >基础丢包率（0–1）<input
+                v-model.number="draft.loss"
+                required
+                type="number"
+                min="0"
+                max="1"
+                step="any"
+            /></label>
+            <label
+              >最大随机延迟（步）<input
+                v-model.number="draft.delay"
+                required
+                type="number"
+                min="0"
+                max="10"
+            /></label>
+            <label
+              >事件阈值<input
+                v-model.number="draft.threshold"
+                required
+                type="number"
+                min="0"
+                max="100"
+                step="any"
+                :disabled="draft.algorithm === 0"
+            /></label>
+            <label
+              >最大静默（步）<input
+                v-model.number="draft.heartbeat"
+                required
+                type="number"
+                min="1"
+                max="100"
+                :disabled="draft.algorithm === 0"
+            /></label>
+          </div>
+          <p>应用参数将开始新实验，清空本次记录。需要保留数据时请先导出。</p>
+          <div class="buttons">
+            <button type="button" @click="draft = { ...defaults, scene: config.scene }">填入默认值</button
+            ><button class="primary"><Play />应用并运行</button>
+          </div>
+        </form>
+      </dialog>
+      <dialog ref="faultsPanel">
+        <form @submit.prevent="inject(kind)">
+          <header>
+            <h2><Unplug />故障注入</h2>
+            <button type="button" aria-label="关闭" @click="faultsPanel.close()"><X /></button>
+          </header>
+          <div class="fields">
+            <label
+              >故障类型<select v-model="kind">
+                <option v-for="(f, i) in faults.slice(1)" :value="i + 1" :key="f">{{ f }}</option>
+              </select></label
+            >
+            <label v-if="faultLink"
+              >目标链路<select v-model="edge">
+                <option v-for="(e, i) in frame.edges" :key="i" :value="i">
+                  {{ linkLabel(e) }} · {{ pct(e.quality) }}
+                </option>
+              </select></label
+            >
+            <label v-if="faultNode"
+              >目标节点<select v-model="node">
+                <option v-for="n in frame.nodes" :key="n.id" :value="n.id">
+                  {{ nodeLabel(config.scene, n.id) }}
+                </option>
+              </select></label
+            >
+            <label v-if="kind === 1"
+              >最大延迟（步）<input v-model.number="lag" type="number" min="0" max="10" required
+            /></label>
+            <label v-if="kind === 2"
+              >丢包率（0–1）<input v-model.number="drop" type="number" min="0" max="1" step="any" required
+            /></label>
+          </div>
+          <p>
+            {{
+              finished
+                ? '实验已结束，请重置后再试。'
+                : '仅作用于本地仿真，注入后推进一步。网络恢复会重设链路及节点信任，模式切换可能需要等待。'
+            }}
+          </p>
+          <div class="buttons">
+            <button type="button" @click="faultsPanel.close()">取消</button
+            ><button class="fault" :disabled="finished">注入并推进</button>
+          </div>
+        </form>
+      </dialog>
+    </template>
+  </main>
+</template>
