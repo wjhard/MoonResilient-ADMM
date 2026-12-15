@@ -1,0 +1,6 @@
+import {
+  "moonbitlang/core/json",
+  "wjhard/moonresilient-admm/scenarios" @scenes,
+}
+
+pkgtype(kind: "executable")
