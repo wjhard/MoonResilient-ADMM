@@ -1,0 +1,32 @@
+# AdapVPP migration and provenance
+
+MoonResilient-ADMM ports and generalizes the author's earlier project [弱通信自适应虚拟电厂分布式协调控制系统](https://github.com/wjhard/AdapVPP-distributed-control). The reference is the [main branch snapshot e1699b9](https://github.com/wjhard/AdapVPP-distributed-control/tree/e1699b9fc95ecc8fa5ca8dbef0837c4613c26b5c). Its 22 commits belong to AdapVPP. This repository has a separate history.
+
+## Release decision
+
+No project license was found in that tree or in the additional [CP-202613 delivery branch](https://github.com/wjhard/AdapVPP-distributed-control/tree/9df44c4abe3a7226441e6f8aeec9411d29472d18). Its [third-party notices](https://github.com/wjhard/AdapVPP-distributed-control/blob/9df44c4abe3a7226441e6f8aeec9411d29472d18/THIRD_PARTY_NOTICES.md) describe dependencies. They grant no explicit license for AdapVPP itself. See [GitHub's guidance on public repositories and licenses](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository).
+
+The [2026 challenge notice](https://tw.njtech.edu.cn/info/1012/56220.htm) lists CP-202613 and requires entrants to hold rights in their submissions. It does not establish ownership of this particular work. The reference repository's [audit](https://github.com/wjhard/AdapVPP-distributed-control/blob/e1699b9fc95ecc8fa5ca8dbef0837c4613c26b5c/COMPETITION_REQUIREMENTS_AUDIT.md) also records a missing original task specification. Before publishing, the maintainer must confirm the applicable team, institution and challenge agreements, permission to redistribute this port and its regression fixtures, and the license to grant. No such clearance has been verified.
+
+## What changed
+
+Paths on the left refer to the pinned source tree. The new solver runs in MoonBit without MATLAB Engine, Python services or a network daemon.
+
+| AdapVPP mechanism | MoonResilient-ADMM implementation |
+|---|---|
+| `matlab/config/vpp_config.m` and `core/distributed_edge_admm.m` use five controllable units, six edges and equal shares of a clipped total demand | [Node](../model.mbt) carries a signed local share and quadratic box constraints. [Graph validation](../graph.mbt) identifies connected components explicitly. Infeasible system input raises an error instead of silently changing the target. |
+| `admm_standard.m`, `et_admm_robust.m` share a dual consensus update | [Consensus](../consensus.mbt) solves the bounded local derivative equation, stores one signed edge multiplier and measures price disagreement and dual movement. [Regression](CROSSCHECK.md) checks the original ideal iteration. |
+| `communication_model.m` looks one step back in the sending buffer after a loss. The standard branch substitutes zeros. `admm_standard_weak.m` caps the standard method at 200 steps versus 3,000 for the robust method. | All variants share [mailboxes](../transport.mbt), pairwise delivery rules and the benchmark horizon. Both directions must supply unconsumed valid samples for an edge update. Events use a decaying absolute threshold in place of the original relative threshold. Counts are directed messages per active edge. |
+| `python/vpp_adaptive/link_quality.py` modulates Gilbert-Elliott probabilities over a 120-second demo. `toxiproxy_network.py` can measure loopback TCP probes. | [Channel](../channel.mbt) draws per-direction loss and delay every simulated tick, including silent ticks. The controller can observe these simulated outcomes. No field measurements or TCP timings enter these runs. |
+| `state_machine.py`, `clustering.py` and `controllers.py` switch on delay and maximum loss, then apportion cluster targets by installed capacity | [Controller](../control.mbt) uses reachability, quality windows, dwell and hysteresis. Each active component works on its own demand shares. An isolated node projects its share locally. [Telemetry](../engine.mbt) records unmet demand and structural shortages separately. |
+| `security.py` checks HMAC-SHA256 on simulated heartbeat traffic and adjusts trust | The local simulator compares immutable packet records, checks sequence and age, and isolates low-trust identities. This assumes a trusted simulator. No key material or wire authentication protocol was ported. |
+| `frontend/src/composables/useTelemetry.ts` can switch from WebSocket to recorded or synthetic frames. `DrilldownPanel.vue` estimates node trajectories from aggregate residuals. | The [Vue workbench](../dashboard/) obtains actual simulation snapshots through [MoonBit JS exports](../bridge/bridge.mbt). A paired standard run supplies the baseline. |
+| `economic_dispatch_solution.m` uses bisection and `rebalance_dispatch.m` adjusts free units. `analysis/optimality_verification.m` compares against this solution. | The independent [reference package](../verification/reference.mbt) searches for a price, verifies bound signs and checks balance without a post-hoc adjustment. No oracle output enters the iterations. |
+
+The three [scenarios](../scenarios/scenes.mbt) use a one-hour storage model, continuous CPU sharing and bandwidth with reserved floors. The storage example differs from the original 60 MWh priority charging controller. Renewable forecasting, the dynamic forecast limits of `et_admm_dispatch_with_limits.m`, command ramp smoothing, manual WebSocket confirmations and the Toxiproxy integration remain upstream features.
+
+## Data and dependencies
+
+The original MATLAB scenarios cover ideal, light, heavy and recovery conditions with two additional weak standard baselines. The original `monte_carlo_test.m` records 120 trials and a node-broadcast savings ratio. Its results, the ERA5 files, synthetic load CSV, forecast samples, security logs and TCP traces stay in AdapVPP. [New MATLAB records](../results/matlab/) use a fixed 150 MW test problem. MoonBit trials originate in [benchmarks](../benchmarks/trial.mbt). The two sets serve different purposes.
+
+The library uses the MoonBit standard library (Apache-2.0 in the tested toolchain). The [dashboard lockfile](../dashboard/package-lock.json) records Vue (MIT), Lucide (ISC with Feather-derived icons under MIT), Inter and IBM Plex Mono (OFL-1.1), Vite and its Vue plugin (MIT). Preserve their notices when distributing bundles. The MATLAB comparison requires a separately licensed installation only when regenerating the reference files. Node runs the comparison and benchmark drivers. Python with Matplotlib renders the diagrams. None of these licenses settles the project ownership question.
