@@ -1,0 +1,49 @@
+{
+  "utc": "2026-12-15T07:24:51.037Z",
+  "source": "e1699b9fc95ecc8fa5ca8dbef0837c4613c26b5c",
+  "matlabUTC": "2026-12-15 07:20:49",
+  "steps": 346,
+  "comparedValues": 1730,
+  "results": [
+    {
+      "target": "js",
+      "trajectoryMaxMW": 7.105427357601002e-14,
+      "referenceMaxMW": 1.4210854715202004e-14,
+      "costGap": 1.1368683772161603e-13,
+      "finalMaxMW": 0.000003996457508037565,
+      "finalStep": 400,
+      "balanceMW": 5.645471645721045e-9,
+      "kkt": 0
+    },
+    {
+      "target": "wasm",
+      "trajectoryMaxMW": 7.105427357601002e-14,
+      "referenceMaxMW": 1.4210854715202004e-14,
+      "costGap": 1.1368683772161603e-13,
+      "finalMaxMW": 0.000003996457508037565,
+      "finalStep": 400,
+      "balanceMW": 5.645471645721045e-9,
+      "kkt": 0
+    },
+    {
+      "target": "wasm-gc",
+      "trajectoryMaxMW": 7.105427357601002e-14,
+      "referenceMaxMW": 1.4210854715202004e-14,
+      "costGap": 1.1368683772161603e-13,
+      "finalMaxMW": 0.000003996457508037565,
+      "finalStep": 400,
+      "balanceMW": 5.645471645721045e-9,
+      "kkt": 0
+    },
+    {
+      "target": "native",
+      "trajectoryMaxMW": 7.105427357601002e-14,
+      "referenceMaxMW": 1.4210854715202004e-14,
+      "costGap": 1.1368683772161603e-13,
+      "finalMaxMW": 0.000003996457508037565,
+      "finalStep": 400,
+      "balanceMW": 5.645471645721045e-9,
+      "kkt": 0
+    }
+  ]
+}

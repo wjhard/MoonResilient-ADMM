@@ -1,0 +1,291 @@
+{
+  "source": "e1699b9fc95ecc8fa5ca8dbef0837c4613c26b5c",
+  "matlab": "25.1.0.2943329 (R2025a)",
+  "utc": "2026-12-15 07:20:49",
+  "demand_MW": 150,
+  "cfg": {
+    "N": 6,
+    "node_type": [
+      "solar",
+      "solar",
+      "wind",
+      "wind",
+      "bess",
+      "load"
+    ],
+    "node_name": [
+      "PV1",
+      "PV2",
+      "Wind3",
+      "Wind4",
+      "BESS5",
+      "Load6"
+    ],
+    "P_max": [
+      50,
+      40,
+      60,
+      55,
+      30,
+      0
+    ],
+    "P_min": [
+      0,
+      0,
+      0,
+      0,
+      -30,
+      0
+    ],
+    "cost_a": [
+      0.018,
+      0.023,
+      0.014,
+      0.017,
+      0.05,
+      0
+    ],
+    "cost_b": [
+      1.45,
+      1.55,
+      1.15,
+      1.25,
+      2,
+      0
+    ],
+    "adj": [
+      [
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        1,
+        1
+      ],
+      [
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        1,
+        1,
+        0
+      ]
+    ],
+    "rho": 1,
+    "max_iter": 3000,
+    "tol": 0.0001,
+    "relax_standard": 0.25,
+    "relax_robust": 0.09,
+    "consensus_gain": 0.02,
+    "admm_lambda_init": 2,
+    "lambda_clip": 100,
+    "max_silence": 20,
+    "min_convergence_iter": 20,
+    "outage_recovery_guard": 25,
+    "step_tolerance": 1E-6,
+    "balance_tolerance": 0.0001,
+    "kkt_tolerance": 0.0001,
+    "bound_tolerance": 1E-6,
+    "delta": 0.005,
+    "scenario1": {
+      "delay": 0,
+      "loss": 0,
+      "name": "Ideal communication"
+    },
+    "scenario2": {
+      "delay": 2,
+      "loss": 0.2,
+      "name": "Light weak communication"
+    },
+    "scenario3": {
+      "delay": 5,
+      "loss": 0.5,
+      "name": "Heavy weak communication"
+    },
+    "scenario4": {
+      "delay": 2,
+      "loss": 0.2,
+      "break_start": 100,
+      "break_end": 200,
+      "name": "Communication outage recovery"
+    },
+    "bess_soc_init": 0.5,
+    "bess_soc_min": 0.1,
+    "bess_soc_max": 0.9,
+    "bess_efficiency": 0.95,
+    "random_seed": 2.0260701E+7
+  },
+  "runs": [
+    {
+      "method": "standard",
+      "scenario": {
+        "delay": 0,
+        "loss": 0,
+        "name": "Ideal communication"
+      },
+      "seed": 2.0260702E+7,
+      "diagnostics": {
+        "target_demand": 150,
+        "balance_residual": 3.0530060257660807E-8,
+        "kkt_residual": 5.9611765328939725E-7,
+        "converged": true,
+        "uses_centralized_reference": false,
+        "edge_count": 6
+      },
+      "k": 346,
+      "node_broadcasts": 1730,
+      "x": [
+        31.440331050290126,
+        22.431555769950272,
+        51.137522328485005,
+        39.172084994629849,
+        5.8185058261146816
+      ],
+      "cost": 293.52266279456546,
+      "max_error_MW": 2.1702435020642952E-5
+    },
+    {
+      "method": "robust",
+      "scenario": {
+        "delay": 0,
+        "loss": 0,
+        "name": "Ideal communication"
+      },
+      "seed": 2.0260703E+7,
+      "diagnostics": {
+        "target_demand": 150,
+        "balance_residual": 2.4904991562380019E-6,
+        "kkt_residual": 2.0660706835966078E-7,
+        "converged": true,
+        "uses_centralized_reference": false,
+        "edge_count": 6
+      },
+      "k": 385,
+      "node_broadcasts": 179,
+      "x": [
+        31.440308806863236,
+        22.43154635845023,
+        51.137543015412483,
+        39.172096801481572,
+        5.8185075082916038
+      ],
+      "cost": 293.5226693034711,
+      "max_error_MW": 4.5508114681069856E-6
+    },
+    {
+      "method": "robust",
+      "scenario": {
+        "delay": 2,
+        "loss": 0.2,
+        "name": "Light weak communication"
+      },
+      "seed": 2.0260704E+7,
+      "diagnostics": {
+        "target_demand": 150,
+        "balance_residual": 9.9318597790443164E-7,
+        "kkt_residual": 2.8438952564281033E-7,
+        "converged": true,
+        "uses_centralized_reference": false,
+        "edge_count": 6
+      },
+      "k": 357,
+      "node_broadcasts": 160,
+      "x": [
+        31.440309520238472,
+        22.431546781307642,
+        51.137539658418355,
+        39.172087865092742,
+        5.8185171681287429
+      ],
+      "cost": 293.52266543763221,
+      "max_error_MW": 5.80290090645974E-6
+    },
+    {
+      "method": "robust",
+      "scenario": {
+        "delay": 5,
+        "loss": 0.5,
+        "name": "Heavy weak communication"
+      },
+      "seed": 2.0260705E+7,
+      "diagnostics": {
+        "target_demand": 150,
+        "balance_residual": 2.0425797799816792E-6,
+        "kkt_residual": 8.5391231912074571E-7,
+        "converged": true,
+        "uses_centralized_reference": false,
+        "edge_count": 6
+      },
+      "k": 797,
+      "node_broadcasts": 288,
+      "x": [
+        31.440302222756532,
+        22.431547511512889,
+        51.137544369123624,
+        39.17211258601133,
+        5.8184953531753925
+      ],
+      "cost": 293.52266814702983,
+      "max_error_MW": 2.0335341226029868E-5
+    },
+    {
+      "method": "robust",
+      "scenario": {
+        "delay": 2,
+        "loss": 0.2,
+        "break_start": 100,
+        "break_end": 200,
+        "name": "Communication outage recovery"
+      },
+      "seed": 2.0260706E+7,
+      "diagnostics": {
+        "target_demand": 150,
+        "balance_residual": 4.4406846200217842E-7,
+        "kkt_residual": 3.0879873889250664E-7,
+        "converged": true,
+        "uses_centralized_reference": false,
+        "edge_count": 6
+      },
+      "k": 479,
+      "node_broadcasts": 193,
+      "x": [
+        31.440315070656091,
+        22.431539304563895,
+        51.1375509364079,
+        39.172087657169165,
+        5.8185074752714039
+      ],
+      "cost": 293.52266401989488,
+      "max_error_MW": 1.0346308478403898E-5
+    }
+  ],
+  "reference": {
+    "x": [
+      31.440309347855106,
+      22.431546446147468,
+      51.13754059009942,
+      39.172092250670104,
+      5.8185113652278364
+    ],
+    "cost": 293.52266287337176
+  }
+}
