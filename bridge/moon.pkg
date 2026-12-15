@@ -1,0 +1,12 @@
+import {
+  "wjhard/moonresilient-admm" @mr,
+  "wjhard/moonresilient-admm/scenarios" @sc,
+  "wjhard/moonresilient-admm/verification" @verify,
+  "moonbitlang/core/json",
+}
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: { "js": { "format": "esm" } },
+)
