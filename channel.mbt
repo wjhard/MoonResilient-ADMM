@@ -39,7 +39,7 @@ priv struct Wire {
 ///|
 fn wire(seed : Int32) -> Wire {
   {
-    rng: seed.to_uint(),
+    rng: seed.reinterpret_as_uint(),
     bad: false,
     drop: false,
     lag: 0,
