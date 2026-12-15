@@ -1,0 +1,217 @@
+///|
+#derive(ToJson)
+pub(all) struct Reading {
+  id : Int32
+  x : Double
+  lo : Double
+  hi : Double
+  demand : Double
+  trust : Double
+  online : Bool
+  cluster : Int32
+}
+
+///|
+#derive(ToJson)
+pub(all) struct Path {
+  a : Int32
+  b : Int32
+  up : Bool
+  active : Bool
+  quality : Double
+}
+
+///|
+#derive(ToJson)
+pub(all) struct Frame {
+  step : Int32
+  mode : String
+  cost : Double
+  demand : Double
+  balance : Double
+  primal : Double
+  dual : Double
+  quality : Double
+  sent : Int32
+  received : Int32
+  lost : Int32
+  stale : Int32
+  latency : Double
+  saving : Double
+  converged : Bool
+  shortage : Double
+  excess : Double
+  unmet : Double
+  surplus : Double
+  switches : Int32
+  events : Array[String]
+  nodes : Array[Reading]
+  edges : Array[Path]
+}
+
+///|
+pub fn Engine::frame(self : Engine) -> Frame {
+  let s = self.core
+  let net = Array::make(s.nodes.length(), 0.0)
+  let shortage = Array::make(s.nodes.length(), 0.0)
+  let excess = Array::make(s.nodes.length(), 0.0)
+  let mut demand = 0.0
+  let mut cost = 0.0
+  let nodes = Array::makei(s.nodes.length(), fn(i) {
+    let n = s.nodes[i]
+    let x = s.x[i]
+    let cluster = self.labels[i]
+    shortage[cluster] += n.demand - n.hi
+    excess[cluster] += n.lo - n.demand
+    net[cluster] += x - n.demand
+    demand += n.demand
+    cost += n.cost(x)
+    Reading::{
+      id: i,
+      x,
+      lo: n.lo,
+      hi: n.hi,
+      demand: n.demand,
+      trust: self.trust[i],
+      online: self.admitted(i),
+      cluster,
+    }
+  })
+  let mut unmet = 0.0
+  let mut surplus = 0.0
+  for d in net {
+    if d < 0.0 {
+      unmet -= d
+    } else {
+      surplus += d
+    }
+  }
+  let mut sent = 0
+  let mut received = 0
+  let mut lost = 0
+  let mut stale = 0
+  let mut latency = 0
+  let edges = Array::makei(self.links.length(), fn(k) {
+    let l = self.links[k]
+    for m in [l.left, l.right] {
+      sent += m.sent
+      received += m.received
+      lost += m.lost
+      stale += m.stale
+      latency += m.latency
+    }
+    Path::{
+      a: l.edge.a,
+      b: l.edge.b,
+      up: l.up,
+      active: self.active[k],
+      quality: l.quality(),
+    }
+  })
+  let events = self.events[Int32::max(0, self.events.length() - 32):].to_owned()
+  {
+    step: self.clock,
+    mode: self.mode,
+    cost,
+    demand,
+    balance: (surplus - unmet).abs(),
+    primal: self.primal,
+    dual: self.dual,
+    quality: self.quality,
+    sent,
+    received,
+    lost,
+    stale,
+    latency: latency.to_double() / Int32::max(received, 1).to_double(),
+    saving: if self.opportunities == 0 {
+      0.0
+    } else {
+      1.0 - sent.to_double() / self.opportunities.to_double()
+    },
+    converged: self.good >= 3,
+    shortage: shortage.fold(init=0.0, fn(v, x) { v + Double::max(0.0, x) }),
+    excess: excess.fold(init=0.0, fn(v, x) { v + Double::max(0.0, x) }),
+    unmet,
+    surplus,
+    switches: self.switches,
+    events,
+    nodes,
+    edges,
+  }
+}
+
+///|
+/// Run one clock tick. A pair commits only when both directional caches have fresh data.
+pub fn Engine::step(self : Engine) -> Unit raise Invalid {
+  self.clock += 1
+  self.sense()
+  let c = self.cfg
+  let s = self.core
+  s.solve_local(self.active)
+  let old = s.pairs.map(p => p.z)
+  let mut valid = true
+  for k, l in self.links {
+    if !self.active[k] {
+      continue
+    }
+    self.opportunities += 2
+    for m in [l.left, l.right] {
+      m.transmit(
+        self.clock,
+        s.prices[m.source],
+        self.clock - self.epoch,
+        c.algorithm != Standard,
+        c.policy,
+      )
+      if m.deliver(self.clock, c.policy.ttl) {
+        self.report(m.source, 0.0 / 0.0)
+      }
+      if self.clock - m.stamp > c.policy.ttl {
+        m.fresh = false
+      }
+      if m.stamp <= self.epoch ||
+        self.clock - m.stamp > c.policy.ttl + c.policy.heartbeat {
+        valid = false
+      }
+    }
+    if l.left.fresh && l.right.fresh {
+      s.pairs[k].update(l.left.cached, l.right.cached)
+      l.left.fresh = false
+      l.right.fresh = false
+    }
+  }
+  let (r, d) = s.residuals(self.active, old)
+  self.primal = r
+  self.dual = d
+  let mut err = 0.0
+  for i, n in s.nodes {
+    err += s.x[i] - n.demand
+  }
+  if valid &&
+    (self.mode == "Global" || s.nodes.length() == 1) &&
+    r <= c.tolerance &&
+    d <= c.tolerance &&
+    err.abs() <= c.tolerance {
+    self.good += 1
+  } else {
+    self.good = 0
+  }
+}
+
+///|
+pub fn Engine::run(
+  self : Engine,
+  ticks : Int32,
+  early~ : Bool = false,
+) -> Frame raise Invalid {
+  if ticks < 0 {
+    raise Input("negative tick count")
+  }
+  for _ in 0..<ticks {
+    self.step()
+    if early && self.good >= 3 {
+      break
+    }
+  }
+  self.frame()
+}

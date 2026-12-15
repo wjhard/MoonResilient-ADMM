@@ -1,0 +1,340 @@
+///|
+#derive(Eq, Debug, ToJson)
+pub(all) enum Algorithm {
+  Standard
+  Event
+  Adaptive
+}
+
+///|
+#derive(ToJson)
+pub(all) struct Config {
+  algorithm : Algorithm
+  channel : Channel
+  policy : Policy
+  rho : Double
+  initial : Double
+  tolerance : Double
+  seed : Int32
+  low : Double
+  high : Double
+  dwell : Int32
+}
+
+///|
+pub fn defaults() -> Config {
+  {
+    algorithm: Adaptive,
+    channel: clean(),
+    policy: policy(),
+    rho: 0.7,
+    initial: 2.0,
+    tolerance: 0.001,
+    seed: 42,
+    low: 0.45,
+    high: 0.78,
+    dwell: 6,
+  }
+}
+
+///|
+priv struct Link {
+  edge : Edge
+  left : Mail
+  right : Mail
+  mut channel : Channel
+  mut enabled : Bool
+  mut up : Bool
+  mut timeout : Bool
+}
+
+///|
+fn Link::quality(self : Link) -> Double {
+  if !self.up {
+    return 0.0
+  }
+  (self.left.wire.quality + self.right.wire.quality) * 0.5
+}
+
+///|
+pub struct Engine {
+  priv core : Solver
+  priv cfg : Config
+  priv links : Array[Link]
+  priv online : Array[Bool]
+  priv trust : Array[Double]
+  priv active : Array[Bool]
+  priv mut labels : Array[Int32]
+  priv mut clock : Int32
+  priv mut mode : String
+  priv mut changed : Int32
+  priv mut epoch : Int32
+  priv mut switches : Int32
+  priv mut quality : Double
+  priv mut good : Int32
+  priv mut opportunities : Int32
+  priv mut primal : Double
+  priv mut dual : Double
+  priv events : Array[String]
+}
+
+///|
+pub fn create(
+  nodes : Array[Node],
+  edges : Array[Edge],
+  config~ : Config = defaults(),
+) -> Engine raise Invalid {
+  let c = config
+  let p = c.policy
+  c.channel.validate()
+  if !c.tolerance.is_finite() ||
+    c.tolerance <= 0.0 ||
+    p.heartbeat < 1 ||
+    p.heartbeat > 100000 ||
+    p.ttl < 1 ||
+    p.ttl > 100000 ||
+    p.threshold < 0.0 ||
+    !p.threshold.is_finite() ||
+    !(c.low >= 0.0 && c.low < c.high && c.high <= 1.0) ||
+    c.dwell < 0 {
+    raise Input("invalid controller options")
+  }
+  let core = solver(nodes, edges, c.rho, c.initial)
+  let links = Array::makei(edges.length(), fn(k) {
+    let edge = edges[k]
+    let seed = c.seed * 1664525 + k * 104729
+    Link::{
+      edge,
+      left: mailbox(edge.a, seed),
+      right: mailbox(edge.b, seed + 37),
+      channel: c.channel,
+      enabled: true,
+      up: true,
+      timeout: false,
+    }
+  })
+  let n = nodes.length()
+  let labels = components(n, edges)
+  let mode = if edges.is_empty() {
+    "Autonomous"
+  } else if labels.all(i => i == 0) {
+    "Global"
+  } else {
+    "Local"
+  }
+  {
+    core,
+    cfg: c,
+    links,
+    online: Array::make(n, true),
+    trust: Array::make(n, 1.0),
+    active: Array::make(edges.length(), true),
+    labels,
+    clock: 0,
+    mode,
+    changed: -c.dwell,
+    epoch: 0,
+    switches: 0,
+    quality: 1.0,
+    good: 0,
+    opportunities: 0,
+    primal: 0.0,
+    dual: 0.0,
+    events: [],
+  }
+}
+
+///|
+fn Engine::record(self : Engine, message : String) -> Unit {
+  self.events.push("t=\{self.clock} \{message}")
+}
+
+///|
+pub fn Engine::audit(self : Engine) -> Array[String] {
+  self.events.copy()
+}
+
+///|
+pub fn Engine::configure(
+  self : Engine,
+  edge : Edge,
+  channel : Channel,
+  enabled~ : Bool = true,
+) -> Unit raise Invalid {
+  channel.validate()
+  for l in self.links {
+    if l.edge == edge || (l.edge.a == edge.b && l.edge.b == edge.a) {
+      l.enabled = enabled
+      l.channel = channel
+      self.record(
+        "link \{edge.a}/\{edge.b} enabled=\{enabled} delay=\{channel.delay} loss=\{channel.loss}",
+      )
+      return
+    }
+  }
+  raise Input("unknown link")
+}
+
+///|
+pub fn Engine::set_online(
+  self : Engine,
+  id : Int32,
+  online : Bool,
+) -> Unit raise Invalid {
+  if id < 0 || id >= self.online.length() {
+    raise Input("unknown node")
+  }
+  self.online[id] = online
+  self.record("node \{id} online=\{online}")
+}
+
+///|
+/// A simulator authority can re-admit nodes and restore the starting channel configuration.
+pub fn Engine::restore(self : Engine) -> Unit {
+  for l in self.links {
+    l.enabled = true
+    l.channel = self.cfg.channel
+  }
+  self.online.fill(true)
+  self.trust.fill(1.0)
+  self.record("operator restore")
+}
+
+///|
+pub fn Engine::report(
+  self : Engine,
+  id : Int32,
+  value : Double,
+) -> Unit raise Invalid {
+  if id < 0 || id >= self.online.length() {
+    self.record("unknown source \{id}")
+    raise Input("unknown source")
+  }
+  let n = self.core.nodes[id]
+  if !value.is_finite() ||
+    value < n.lo ||
+    value > n.hi ||
+    (value - self.core.x[id]).abs() > self.cfg.tolerance {
+    self.trust[id] = Double::max(0.0, self.trust[id] - 0.65)
+    self.record("node \{id} invalid report, trust=\{self.trust[id]}")
+  } else if self.trust[id] >= 0.5 {
+    self.trust[id] = Double::min(1.0, self.trust[id] + 0.02)
+  }
+}
+
+///|
+fn Engine::admitted(self : Engine, id : Int32) -> Bool {
+  self.online[id] && self.trust[id] >= 0.5
+}
+
+///|
+fn Engine::sense(self : Engine) -> Unit raise Invalid {
+  let t = self.clock
+  let c = self.cfg
+  let mut q = 0.0
+  let mut changed = false
+  let live : Array[Edge] = []
+  for k, l in self.links {
+    let e = l.edge
+    let up = l.enabled && self.admitted(e.a) && self.admitted(e.b)
+    for m in [l.left, l.right] {
+      m.wire.advance(l.channel, t, up)
+    }
+    let timeout = c.algorithm == Adaptive &&
+      up &&
+      (
+        t - l.left.stamp > c.policy.ttl + c.policy.heartbeat ||
+        t - l.right.stamp > c.policy.ttl + c.policy.heartbeat
+      )
+    let expired = if l.timeout {
+      up &&
+      (
+        l.left.wire.quality < c.high ||
+        l.right.wire.quality < c.high ||
+        l.channel.delay > c.policy.ttl
+      )
+    } else {
+      timeout && self.active[k]
+    }
+    if l.up != (up && !expired) {
+      changed = true
+      self.record(
+        "link \{e.a}/\{e.b} reachable=\{up && !expired} timeout=\{expired}",
+      )
+    }
+    l.timeout = expired
+    l.up = up && !expired
+    if l.up {
+      live.push(e)
+    }
+    q += l.quality()
+  }
+  self.quality = if self.links.is_empty() {
+    0.0
+  } else {
+    q / self.links.length().to_double()
+  }
+  let physical = components(self.online.length(), live)
+  let connected = physical.all(i => i == 0)
+  let elapsed = t - self.changed >= c.dwell
+  let forced = live.is_empty()
+  let desired = if forced {
+    "Autonomous"
+  } else if c.algorithm != Adaptive {
+    if connected {
+      "Global"
+    } else {
+      "Local"
+    }
+  } else if self.mode == "Autonomous" && (!elapsed || self.quality < c.low) {
+    "Autonomous"
+  } else if elapsed && self.quality < c.low * 0.5 && connected {
+    "Autonomous"
+  } else if !connected {
+    "Local"
+  } else if self.mode == "Global" {
+    if elapsed && self.quality < c.low {
+      "Local"
+    } else {
+      "Global"
+    }
+  } else if elapsed && self.quality >= c.high {
+    "Global"
+  } else {
+    "Local"
+  }
+  if desired != self.mode {
+    self.record(
+      "\{self.mode} -> \{desired} connected=\{connected} quality=\{self.quality}",
+    )
+    self.mode = desired
+    self.changed = t
+    self.switches += 1
+    changed = true
+  }
+  let effective : Array[Edge] = []
+  for k, l in self.links {
+    let active = l.up &&
+      desired != "Autonomous" &&
+      (desired != "Local" || c.algorithm != Adaptive || l.quality() >= c.low)
+    if self.active[k] != active {
+      changed = true
+    }
+    self.active[k] = active
+    if active {
+      effective.push(l.edge)
+    }
+  }
+  if changed {
+    self.labels = components(self.online.length(), effective)
+    self.epoch = t
+    self.good = 0
+    for k, l in self.links {
+      l.left.flush(t)
+      l.right.flush(t)
+      self.core.pairs[k].z = self.core.initial
+      self.core.pairs[k].u = 0.0
+    }
+    self.record("resync active links=\{effective.length()}")
+  }
+}
