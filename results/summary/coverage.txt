@@ -1,0 +1,16 @@
+graph.mbt: 23/25
+model.mbt: 39/40
+engine.mbt: 61/65
+channel.mbt: 26/27
+control.mbt: 112/118
+consensus.mbt: 43/44
+transport.mbt: 21/21
+bridge\bridge.mbt: 48/53
+crosscheck\main.mbt: 0/14
+benchmarks\trial.mbt: 78/78
+scenarios\scenes.mbt: 78/82
+verification\reference.mbt: 47/55
+examples\industrial_iot\main.mbt: 0/5
+examples\virtual_power_plant\main.mbt: 0/5
+examples\edge_resource_allocation\main.mbt: 0/5
+Total: 576/637
