@@ -2,7 +2,11 @@ name = "wjhard/moonresilient-admm"
 
 version = "0.1.0"
 
-readme = "README.md"
+readme = "MOONCAKES.md"
+
+license = "MIT"
+
+repository = "https://github.com/wjhard/MoonResilient-ADMM"
 
 description = "Edge consensus and adaptive resource allocation over impaired links"
 

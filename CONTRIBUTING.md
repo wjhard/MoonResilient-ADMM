@@ -1,6 +1,6 @@
 # Development
 
-This checkout is pending permission to redistribute. Keep changes local until the maintainer clears publication. Do not put credentials, identifying paths, private agreements or registration data into commits.
+Contributions must be compatible with the MIT license. Do not put credentials, identifying paths, private agreements or registration data into commits.
 
 Use the tested versions in [Verification](docs/VERIFICATION.md). Run `moon fmt` and `moon info` after API changes. Run `node scripts/check.mjs` and the dashboard tests and production build. Use `npm ci` in dashboard for a fresh installation. Check exported frames and rerun the Chromium tests for UI changes.
 

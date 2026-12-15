@@ -1,0 +1,31 @@
+# MoonResilient-ADMM
+
+Native MoonBit simulation of distributed resource allocation on sparse graphs with delay, loss, partition and recovery. Each node owns its quadratic cost, bounds and demand share. The optimization problem has one scalar resource balance.
+
+## Import
+
+In your moon.pkg file use an explicit alias.
+
+```text
+import { "wjhard/moonresilient-admm" @mr }
+pkgtype(kind: "executable")
+```
+
+## Two-node example
+
+```moonbit
+fn main {
+  let a : @mr.Node = {a:0.5,b:0.0,lo:0.0,hi:10.0,demand:4.0}
+  let edges = try! @mr.ring(2)
+  let engine = try! @mr.create([a,{..a,b:2.0}],edges)
+  let f = try! engine.run(300)
+  println(f.nodes[0].x)
+  println(f.nodes[1].x)
+}
+```
+
+The allocations approach 5 and 3. Inspect f.converged, f.balance and f.unmet together. A disconnected network can have zero net imbalance and unmet local demand. Handle Invalid for external inputs instead of using try! as in this fixed example.
+
+Select Standard, Event or Adaptive with the algorithm field of defaults(). The scenarios subpackage constructs power, fractional compute and bandwidth problems. The verification subpackage independently solves the bounded quadratic model and checks KKT conditions. The root library does not call the verifier.
+
+[API](https://github.com/wjhard/MoonResilient-ADMM/blob/main/docs/API.md) · [Algorithms](https://github.com/wjhard/MoonResilient-ADMM/blob/main/docs/ALGORITHMS.md) · [Examples](https://github.com/wjhard/MoonResilient-ADMM/tree/main/examples) · [Limits](https://github.com/wjhard/MoonResilient-ADMM/blob/main/docs/LIMITATIONS.md) · [MIT](https://github.com/wjhard/MoonResilient-ADMM/blob/main/LICENSE)

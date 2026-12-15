@@ -58,4 +58,4 @@ Windows 在项目根目录执行 `pwsh -File scripts/start.ps1`。也可以安�
 
 ## 来源与许可
 
-本项目从已有自研项目 [AdapVPP](https://github.com/wjhard/AdapVPP-distributed-control) 移植并扩展。[移植清单](docs/MIGRATION.md)区分原有技术、新代码和独立实验。原项目缺少明确的独立许可证，团队、单位和原赛事的授权范围尚待确认。当前未授予再分发许可，未创建公开仓库，未发布到 Mooncakes。[发布步骤](docs/PUBLISH.md) · [赛事核查](docs/REQUIREMENTS_CHECKLIST.md) · [选题查重](docs/ECOSYSTEM_RESEARCH.md)。打包文件不含工作台、实验数据和报名材料，查看这些相对链接请使用完整工程。
+本项目从已有自研项目 [AdapVPP](https://github.com/wjhard/AdapVPP-distributed-control) 移植并扩展。[移植清单](docs/MIGRATION.md)区分原有技术、新代码和独立实验。原仓库没有独立许可证。作者已确认原代码及实验成果归本人所有。本项目采用 [MIT 许可](LICENSE)，第三方组件保留各自许可。[发布步骤](docs/PUBLISH.md) · [赛事核查](docs/REQUIREMENTS_CHECKLIST.md) · [选题查重](docs/ECOSYSTEM_RESEARCH.md)。打包文件不含工作台、实验数据和报名材料，查看这些相对链接请使用完整工程。

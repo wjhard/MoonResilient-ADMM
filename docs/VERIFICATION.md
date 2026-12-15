@@ -19,10 +19,10 @@ To include browser checks install Python Playwright and Chromium in a separate e
 |---|---|
 | `moon check`, `moon build` and `moon test` | Wasm, Wasm GC, JS and Native each passed 28 tests. These are the same tests on four backends. |
 | `moon coverage analyze -- -f full_summary` | [577/637 coverage points](../results/summary/coverage.txt), 90.58%. Standalone application and MATLAB comparison entry points run separately and have no hits in unit coverage. |
-| Independent client | `node scripts/consumer.mjs` generated a local ZIP, rejected forbidden paths, extracted it to a fresh workspace, imported the root package from a second module and checked a known allocation on JS and Wasm. The missing license and repository warnings are expected pending authorization. |
+| Independent client | `node scripts/consumer.mjs` generated a local ZIP, rejected forbidden paths, extracted it to a fresh workspace, imported the root package from a second module and checked a known allocation on JS and Wasm. The archived pre-release log predates the addition of the MIT license and repository URL. |
 | Demo executables | All three emitted 600 frames, entered degraded operation and returned to a converged global state. |
 | Frontend | Three JS tests exercised generated exports. Production build and headless Chromium regression checked controls, faults, restoration, JSON export, widths from 390 to 1920 px and console errors. |
-| Hosted CI | [Workflow](../.github/workflows/verify.yml) present. No remote repository or hosted job. |
+| Hosted CI | [Workflow](../.github/workflows/verify.yml) present. [Hosted runs](https://github.com/wjhard/MoonResilient-ADMM/actions/workflows/verify.yml) are tracked separately. |
 
 ## Numerical evidence
 
