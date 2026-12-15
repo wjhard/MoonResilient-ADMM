@@ -277,7 +277,12 @@ fn Engine::sense(self : Engine) -> Unit raise Invalid {
   let physical = components(self.online.length(), live)
   let connected = physical.all(i => i == 0)
   let elapsed = t - self.changed >= c.dwell
-  let forced = live.is_empty()
+  let forced = live.is_empty() ||
+    (
+      c.algorithm == Adaptive &&
+      self.links.all(l => l.quality() < c.low * 0.5) &&
+      (!connected || elapsed || self.mode != "Global")
+    )
   let desired = if forced {
     "Autonomous"
   } else if c.algorithm != Adaptive {
@@ -316,7 +321,11 @@ fn Engine::sense(self : Engine) -> Unit raise Invalid {
   for k, l in self.links {
     let active = l.up &&
       desired != "Autonomous" &&
-      (desired != "Local" || c.algorithm != Adaptive || l.quality() >= c.low)
+      (
+        desired != "Local" ||
+        c.algorithm != Adaptive ||
+        l.quality() >= c.low * 0.5
+      )
     if self.active[k] != active {
       changed = true
     }

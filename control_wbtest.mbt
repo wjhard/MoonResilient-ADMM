@@ -47,3 +47,16 @@ test "validate options, infeasibility, unknown nodes" {
   assert_true(e.run(3).converged)
   assert_eq(e.audit().length(), 1)
 }
+
+///|
+test "no active edges implies autonomy even on a physical partition" {
+  let n : Node = { a: 0.5, b: 0.0, lo: 0.0, hi: 10.0, demand: 2.0, }
+  let e = create([n, n, n], ring(3), config={
+    ..defaults(),
+    channel: { ..clean(), loss: 1.0, },
+  })
+  e.set_online(2, false)
+  let f = e.run(20)
+  assert_true(f.edges.all(p => !p.active))
+  assert_eq(f.mode, "Autonomous")
+}
