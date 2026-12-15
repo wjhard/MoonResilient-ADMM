@@ -11,7 +11,7 @@ pub(all) struct Node {
 
 ///|
 #derive(Debug)
-pub suberror Invalid {
+pub(all) suberror Invalid {
   Input(String)
   Numeric(String)
   Infeasible(Double)

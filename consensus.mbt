@@ -50,7 +50,10 @@ fn solver(
 
 ///|
 /// Solve f_i*'(lambda) - demand_i + rho * sum(lambda - z + u) = 0 by active set.
-fn Solver::local(self : Solver, active : Array[Bool]) -> Unit raise Invalid {
+fn Solver::solve_local(
+  self : Solver,
+  active : Array[Bool],
+) -> Unit raise Invalid {
   let degree = Array::make(self.nodes.length(), 0)
   let s = Array::make(self.nodes.length(), 0.0)
   for k, p in self.pairs {
