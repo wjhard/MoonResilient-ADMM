@@ -156,11 +156,14 @@ pub fn Engine::step(self : Engine) -> Unit raise Invalid {
     }
     self.opportunities += 2
     for m in [l.left, l.right] {
+      // The simulated edge observes its own cache age. Count every retry.
+      let retry = c.algorithm == Adaptive &&
+        self.clock - m.stamp > c.policy.heartbeat + l.channel.delay
       m.transmit(
         self.clock,
         s.prices[m.source],
         self.clock - self.epoch,
-        c.algorithm != Standard,
+        c.algorithm != Standard && !retry,
         c.policy,
       )
       if m.deliver(self.clock, c.policy.ttl) {

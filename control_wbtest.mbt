@@ -60,3 +60,17 @@ test "no active edges implies autonomy even on a physical partition" {
   assert_true(f.edges.all(p => !p.active))
   assert_eq(f.mode, "Autonomous")
 }
+
+///|
+test "short losses should not repeatedly reset an otherwise healthy ring" {
+  let nodes = Array::makei(6, fn(_) {
+    Node::{ a: 0.5, b: 0.0, lo: 0.0, hi: 5.0, demand: 2.0, }
+  })
+  let e = create(nodes, ring(6), config={
+    ..defaults(),
+    seed: 1009,
+    channel: { ..clean(), loss: 0.1, delay: 1, },
+  })
+  ignore(e.run(600))
+  assert_eq(e.audit().length(), 0)
+}

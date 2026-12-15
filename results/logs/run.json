@@ -1,5 +1,5 @@
 {
-  "started": "2026-12-15T07:26:34.415Z",
+  "started": "2026-12-15T07:27:29.042Z",
   "node": "v24.16.0",
   "platform": "win32",
   "cpu": "13th Gen Intel(R) Core(TM) i7-13700",
@@ -140,7 +140,7 @@
   ],
   "command": "node scripts/run.mjs",
   "seed": "1009 + 7919 * index",
-  "finished": "2026-12-15T07:26:39.671Z",
+  "finished": "2026-12-15T07:27:33.841Z",
   "count": 1515,
-  "maxRSSKiB": 151044
+  "maxRSSKiB": 149264
 }
