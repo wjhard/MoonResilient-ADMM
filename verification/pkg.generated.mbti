@@ -1,15 +1,15 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "wjhard/moonresilient/verification"
+package "wjhard/moonresilient-admm/verification"
 
 import {
   "moonbitlang/core/json",
-  "wjhard/moonresilient",
+  "wjhard/moonresilient-admm",
 }
 
 // Values
-pub fn kkt(Array[@moonresilient.Node], Array[Double], Double) -> Double
+pub fn kkt(Array[@moonresilient-admm.Node], Array[Double], Double) -> Double
 
-pub fn solve(Array[@moonresilient.Node]) -> Solution raise @moonresilient.Invalid
+pub fn solve(Array[@moonresilient-admm.Node]) -> Solution raise @moonresilient-admm.Invalid
 
 // Errors
 

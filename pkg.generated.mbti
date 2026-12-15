@@ -1,0 +1,158 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "wjhard/moonresilient-admm"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn clean() -> Channel
+
+pub fn components(Int32, Array[Edge]) -> Array[Int32] raise Invalid
+
+pub fn create(Array[Node], Array[Edge], config? : Config) -> Engine raise Invalid
+
+pub fn defaults() -> Config
+
+pub fn deficit(Array[Node]) -> Double raise Invalid
+
+pub fn distance(Array[Double], Array[Double]) -> Double raise Invalid
+
+pub fn norm(Array[Double]) -> Double
+
+pub fn policy() -> Policy
+
+pub fn ring(Int32) -> Array[Edge] raise Invalid
+
+pub fn validate(Array[Node]) -> Unit raise Invalid
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror Invalid {
+  Input(String)
+  Numeric(String)
+  Infeasible(Double)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum Algorithm {
+  Standard
+  Event
+  Adaptive
+}
+
+#derive(@json.ToJson)
+pub(all) struct Channel {
+  good_bad : Double
+  bad_good : Double
+  loss : Double
+  burst : Double
+  delay : Int32
+}
+pub fn Channel::validate(Self) -> Unit raise Invalid
+
+#derive(@json.ToJson)
+pub(all) struct Config {
+  algorithm : Algorithm
+  channel : Channel
+  policy : Policy
+  rho : Double
+  initial : Double
+  tolerance : Double
+  seed : Int32
+  low : Double
+  high : Double
+  dwell : Int32
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct Edge {
+  a : Int32
+  b : Int32
+}
+
+pub struct Engine {
+  // private fields
+}
+pub fn Engine::audit(Self) -> Array[String]
+pub fn Engine::configure(Self, Edge, Channel, enabled? : Bool) -> Unit raise Invalid
+pub fn Engine::frame(Self) -> Frame
+pub fn Engine::report(Self, Int32, Double) -> Unit raise Invalid
+pub fn Engine::restore(Self) -> Unit
+pub fn Engine::run(Self, Int32, early? : Bool) -> Frame raise Invalid
+pub fn Engine::set_online(Self, Int32, Bool) -> Unit raise Invalid
+pub fn Engine::step(Self) -> Unit raise Invalid
+
+#derive(@json.ToJson)
+pub(all) struct Frame {
+  step : Int32
+  mode : String
+  cost : Double
+  demand : Double
+  balance : Double
+  primal : Double
+  dual : Double
+  quality : Double
+  sent : Int32
+  received : Int32
+  lost : Int32
+  stale : Int32
+  latency : Double
+  saving : Double
+  converged : Bool
+  shortage : Double
+  excess : Double
+  unmet : Double
+  surplus : Double
+  switches : Int32
+  events : Array[String]
+  nodes : Array[Reading]
+  edges : Array[Path]
+}
+
+#derive(@json.ToJson)
+pub(all) struct Node {
+  a : Double
+  b : Double
+  lo : Double
+  hi : Double
+  demand : Double
+}
+pub fn Node::cost(Self, Double) -> Double
+pub fn Node::project(Self, Double) -> Double
+pub fn Node::supply(Self, Double) -> Double
+pub fn Node::validate(Self) -> Unit raise Invalid
+
+#derive(@json.ToJson)
+pub(all) struct Path {
+  a : Int32
+  b : Int32
+  up : Bool
+  active : Bool
+  quality : Double
+}
+
+#derive(@json.ToJson)
+pub(all) struct Policy {
+  threshold : Double
+  heartbeat : Int32
+  ttl : Int32
+}
+
+#derive(@json.ToJson)
+pub(all) struct Reading {
+  id : Int32
+  x : Double
+  lo : Double
+  hi : Double
+  demand : Double
+  trust : Double
+  online : Bool
+  cluster : Int32
+}
+
+// Type aliases
+
+// Traits

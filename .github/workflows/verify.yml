@@ -1,0 +1,32 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install MoonBit stable
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - run: moon version --all
+      - run: node scripts/check.mjs
+      - working-directory: dashboard
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Exercise Chromium on loopback
+        working-directory: dashboard
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ui-check"
+          source "$RUNNER_TEMP/ui-check/bin/activate"
+          pip install playwright
+          playwright install --with-deps chromium
+          python test/browser.py

@@ -1,0 +1,33 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "wjhard/moonresilient-admm/scenarios"
+
+import {
+  "moonbitlang/core/json",
+  "wjhard/moonresilient-admm",
+}
+
+// Values
+pub fn compute(Int32) -> Scene raise @moonresilient-admm.Invalid
+
+pub fn demo(Int32, Int32, Int32) -> Array[@moonresilient-admm.Frame] raise @moonresilient-admm.Invalid
+
+pub fn factory(Int32) -> Scene raise @moonresilient-admm.Invalid
+
+pub fn plant(Int32) -> Scene raise @moonresilient-admm.Invalid
+
+pub fn scene(Int32, Int32) -> Scene raise @moonresilient-admm.Invalid
+
+// Errors
+
+// Types and methods
+#derive(@json.ToJson)
+pub(all) struct Scene {
+  nodes : Array[@moonresilient-admm.Node]
+  edges : Array[@moonresilient-admm.Edge]
+  unit : String
+}
+pub fn Scene::cut(Self, @moonresilient-admm.Engine, all~ : Bool) -> Unit raise @moonresilient-admm.Invalid
+
+// Type aliases
+
+// Traits
