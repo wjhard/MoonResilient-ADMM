@@ -1,0 +1,27 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "wjhard/moonresilient/verification"
+
+import {
+  "moonbitlang/core/json",
+  "wjhard/moonresilient",
+}
+
+// Values
+pub fn kkt(Array[@moonresilient.Node], Array[Double], Double) -> Double
+
+pub fn solve(Array[@moonresilient.Node]) -> Solution raise @moonresilient.Invalid
+
+// Errors
+
+// Types and methods
+#derive(@json.ToJson)
+pub(all) struct Solution {
+  x : Array[Double]
+  cost : Double
+  price : Double
+  kkt : Double
+}
+
+// Type aliases
+
+// Traits
