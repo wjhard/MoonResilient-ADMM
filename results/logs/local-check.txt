@@ -1,0 +1,130 @@
+Finished. moon: no work to do
+Finished. moon: no work to do
+Artifacts:
+Finished. moon: no work to do
+  wjhard/moonresilient-admm/benchmarks                         wasm  <repo>\_build\wasm\debug\build\benchmarks\benchmarks.wasm
+  wjhard/moonresilient-admm/bridge                             wasm  <repo>\_build\wasm\debug\build\bridge\bridge.wasm
+  wjhard/moonresilient-admm/crosscheck                         wasm  <repo>\_build\wasm\debug\build\crosscheck\crosscheck.wasm
+  wjhard/moonresilient-admm/examples/edge_resource_allocation  wasm  <repo>\_build\wasm\debug\build\examples\edge_resource_allocation\edge_resource_allocation.wasm
+  wjhard/moonresilient-admm/examples/industrial_iot            wasm  <repo>\_build\wasm\debug\build\examples\industrial_iot\industrial_iot.wasm
+  wjhard/moonresilient-admm/examples/virtual_power_plant       wasm  <repo>\_build\wasm\debug\build\examples\virtual_power_plant\virtual_power_plant.wasm
+Total tests: 28, passed: 28, failed: 0.
+Finished. moon: no work to do
+Artifacts:
+Finished. moon: no work to do
+  wjhard/moonresilient-admm/benchmarks                         js  <repo>\_build\js\debug\build\benchmarks\benchmarks.js
+  wjhard/moonresilient-admm/bridge                             js  <repo>\_build\js\debug\build\bridge\bridge.js
+  wjhard/moonresilient-admm/crosscheck                         js  <repo>\_build\js\debug\build\crosscheck\crosscheck.js
+  wjhard/moonresilient-admm/examples/edge_resource_allocation  js  <repo>\_build\js\debug\build\examples\edge_resource_allocation\edge_resource_allocation.js
+  wjhard/moonresilient-admm/examples/industrial_iot            js  <repo>\_build\js\debug\build\examples\industrial_iot\industrial_iot.js
+  wjhard/moonresilient-admm/examples/virtual_power_plant       js  <repo>\_build\js\debug\build\examples\virtual_power_plant\virtual_power_plant.js
+Total tests: 28, passed: 28, failed: 0.
+Finished. moon: no work to do
+Finished. moon: no work to do
+Artifacts:
+  wjhard/moonresilient-admm/benchmarks                         wasm-gc  <repo>\_build\wasm-gc\debug\build\benchmarks\benchmarks.wasm
+  wjhard/moonresilient-admm/bridge                             wasm-gc  <repo>\_build\wasm-gc\debug\build\bridge\bridge.wasm
+  wjhard/moonresilient-admm/crosscheck                         wasm-gc  <repo>\_build\wasm-gc\debug\build\crosscheck\crosscheck.wasm
+  wjhard/moonresilient-admm/examples/edge_resource_allocation  wasm-gc  <repo>\_build\wasm-gc\debug\build\examples\edge_resource_allocation\edge_resource_allocation.wasm
+  wjhard/moonresilient-admm/examples/industrial_iot            wasm-gc  <repo>\_build\wasm-gc\debug\build\examples\industrial_iot\industrial_iot.wasm
+  wjhard/moonresilient-admm/examples/virtual_power_plant       wasm-gc  <repo>\_build\wasm-gc\debug\build\examples\virtual_power_plant\virtual_power_plant.wasm
+Total tests: 28, passed: 28, failed: 0.
+Finished. moon: no work to do
+  正在创建库 <repo>\_build\native\debug\build\examples\virtual_power_plant\virtual_power_plant.lib 和对象 <repo>\_build\native\debug\build\examples\virtual_power_plant\virtual_power_plant.exp
+  正在创建库 <repo>\_build\native\debug\build\examples\industrial_iot\industrial_iot.lib 和对象 <repo>\_build\native\debug\build\examples\industrial_iot\industrial_iot.exp
+  正在创建库 <repo>\_build\native\debug\build\examples\edge_resource_allocation\edge_resource_allocation.lib 和对象 <repo>\_build\native\debug\build\examples\edge_resource_allocation\edge_resource_allocation.exp
+  正在创建库 <repo>\_build\native\debug\build\crosscheck\crosscheck.lib 和对象 <repo>\_build\native\debug\build\crosscheck\crosscheck.exp
+Finished. moon: ran 21 tasks, now up to date
+Artifacts:
+  wjhard/moonresilient-admm/benchmarks                         native  <repo>\_build\native\debug\build\benchmarks\benchmarks.lib
+  wjhard/moonresilient-admm/bridge                             native  <repo>\_build\native\debug\build\bridge\bridge.lib
+  wjhard/moonresilient-admm/crosscheck                         native  <repo>\_build\native\debug\build\crosscheck\crosscheck.exe
+  wjhard/moonresilient-admm/examples/edge_resource_allocation  native  <repo>\_build\native\debug\build\examples\edge_resource_allocation\edge_resource_allocation.exe
+  wjhard/moonresilient-admm/examples/industrial_iot            native  <repo>\_build\native\debug\build\examples\industrial_iot\industrial_iot.exe
+  wjhard/moonresilient-admm/examples/virtual_power_plant       native  <repo>\_build\native\debug\build\examples\virtual_power_plant\virtual_power_plant.exe
+Total tests: 28, passed: 28, failed: 0.
+virtual_power_plant 600 104.58420725205127 6.778602923418475e-7
+edge_resource_allocation 600 135.49428622103062 1.6778312073029156e-10
+industrial_iot 600 83.51399096920079 0.0001915771414351397
+┌─────────┬───────────┬───────────────────────┬────────────────────────┬────────────────────────┬─────────────────────────┬───────────┬──────────────────────┬─────┐
+│ (index) │ target    │ trajectoryMaxMW       │ referenceMaxMW         │ costGap                │ finalMaxMW              │ finalStep │ balanceMW            │ kkt │
+├─────────┼───────────┼───────────────────────┼────────────────────────┼────────────────────────┼─────────────────────────┼───────────┼──────────────────────┼─────┤
+│ 0       │ 'js'      │ 7.105427357601002e-14 │ 1.4210854715202004e-14 │ 1.1368683772161603e-13 │ 0.000003996457508037565 │ 400       │ 5.645471645721045e-9 │ 0   │
+│ 1       │ 'wasm'    │ 7.105427357601002e-14 │ 1.4210854715202004e-14 │ 1.1368683772161603e-13 │ 0.000003996457508037565 │ 400       │ 5.645471645721045e-9 │ 0   │
+│ 2       │ 'wasm-gc' │ 7.105427357601002e-14 │ 1.4210854715202004e-14 │ 1.1368683772161603e-13 │ 0.000003996457508037565 │ 400       │ 5.645471645721045e-9 │ 0   │
+│ 3       │ 'native'  │ 7.105427357601002e-14 │ 1.4210854715202004e-14 │ 1.1368683772161603e-13 │ 0.000003996457508037565 │ 400       │ 5.645471645721045e-9 │ 0   │
+└─────────┴───────────┴───────────────────────┴────────────────────────┴────────────────────────┴─────────────────────────┴───────────┴──────────────────────┴─────┘
+Warning: 'repository' field is not set or empty in module manifest
+Warning: 'license' field is not set or empty in module manifest
+Running moon check ...
+Finished. moon: no work to do
+Check passed
+Package to \\?\<repo>\_build\publish\wjhard-moonresilient-admm-0.1.0.zip
+Validated 47 archive entries
+wasm external import and allocation passed
+js external import and allocation passed
+graph.mbt: 23/25
+model.mbt: 39/40
+engine.mbt: 61/65
+channel.mbt: 26/27
+control.mbt: 112/118
+consensus.mbt: 43/44
+transport.mbt: 21/21
+bridge\bridge.mbt: 48/53
+crosscheck\main.mbt: 0/14
+benchmarks\trial.mbt: 78/78
+scenarios\scenes.mbt: 78/82
+verification\reference.mbt: 48/55
+examples\industrial_iot\main.mbt: 0/5
+examples\virtual_power_plant\main.mbt: 0/5
+examples\edge_resource_allocation\main.mbt: 0/5
+Total: 577/637
+
+> moonresilient-workbench@0.1.0 test
+> npm run engine && node --test test/*.test.mjs
+
+
+> moonresilient-workbench@0.1.0 engine
+> node ../scripts/bridge.mjs
+
+Finished. moon: no work to do
+Artifacts:
+  wjhard/moonresilient-admm/bridge  js  <repo>\_build\js\release\build\bridge\bridge.js
+✔ a JS session follows two MoonBit solvers on the same seeded channel (53.1963ms)
+✔ edge overload and industrial quarantine remain visible across the JS boundary (62.7921ms)
+✔ seed, policy and targeted link faults affect delivered data, including after JSON export (12.1788ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 210.2023
+
+> moonresilient-workbench@0.1.0 build
+> npm run engine && vite build
+
+
+> moonresilient-workbench@0.1.0 engine
+> node ../scripts/bridge.mjs
+
+Artifacts:
+Finished. moon: no work to do
+  wjhard/moonresilient-admm/bridge  js  <repo>\_build\js\release\build\bridge\bridge.js
+vite v8.1.1 building client environment for production...
+[2K
+transforming...✓ 1777 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/assets/mark-a8QteFyI.svg                                0.29 kB │ gzip:  0.22 kB
+dist/index.html                                              0.54 kB │ gzip:  0.37 kB
+dist/assets/ibm-plex-mono-latin-500-normal-DRBRHyJt.woff    13.12 kB
+dist/THIRD_PARTY_NOTICES.txt                                14.15 kB │ gzip:  3.32 kB
+dist/assets/ibm-plex-mono-latin-500-normal-DCk7SIos.woff2   14.90 kB
+dist/assets/inter-latin-wght-normal-B-_oQOMI.woff2          48.36 kB
+dist/assets/index-HfTDkS8o.css                              10.82 kB │ gzip:  3.56 kB
+dist/assets/index-CgyVuatK.js                              140.30 kB │ gzip: 51.31 kB
+
+✓ built in 246ms
+Chromium passed controls, topology, seeded JSON export, three scenes, fault recovery and responsive layout.

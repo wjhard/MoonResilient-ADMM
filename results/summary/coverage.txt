@@ -9,8 +9,8 @@ bridge\bridge.mbt: 48/53
 crosscheck\main.mbt: 0/14
 benchmarks\trial.mbt: 78/78
 scenarios\scenes.mbt: 78/82
-verification\reference.mbt: 47/55
+verification\reference.mbt: 48/55
 examples\industrial_iot\main.mbt: 0/5
 examples\virtual_power_plant\main.mbt: 0/5
 examples\edge_resource_allocation\main.mbt: 0/5
-Total: 576/637
+Total: 577/637
