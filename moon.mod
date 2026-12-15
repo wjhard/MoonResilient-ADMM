@@ -1,4 +1,4 @@
-name = "wjhard/moonresilient"
+name = "wjhard/moonresilient-admm"
 
 version = "0.1.0"
 

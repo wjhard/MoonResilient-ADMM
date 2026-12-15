@@ -1,18 +1,11 @@
 ///|
 test "public API clears balance and saves frames" {
-  let n : @moonresilient.Node = {
-    a: 0.5,
-    b: 0.0,
-    lo: 0.0,
-    hi: 10.0,
-    demand: 4.0,
-  }
-  for algorithm in [@moonresilient.Standard, Event, Adaptive] {
-    let engine = @moonresilient.create(
-      [n, { ..n, b: 2.0, }],
-      @moonresilient.ring(2),
-      config={ ..@moonresilient.defaults(), algorithm, },
-    )
+  let n : @mr.Node = { a: 0.5, b: 0.0, lo: 0.0, hi: 10.0, demand: 4.0, }
+  for algorithm in [@mr.Standard, Event, Adaptive] {
+    let engine = @mr.create([n, { ..n, b: 2.0, }], @mr.ring(2), config={
+      ..@mr.defaults(),
+      algorithm,
+    })
     let f = engine.run(300)
     assert_true(
       f.converged && f.balance < 0.001 && f.primal < 0.001 && f.dual < 0.001,
@@ -31,17 +24,8 @@ test "public API clears balance and saves frames" {
 
 ///|
 test "isolation reports unmet demand and recovers" {
-  let n : @moonresilient.Node = {
-    a: 0.5,
-    b: 0.0,
-    lo: 0.0,
-    hi: 6.0,
-    demand: 4.0,
-  }
-  let e = @moonresilient.create(
-    [n, n, { ..n, demand: 8.0, }],
-    @moonresilient.ring(3),
-  )
+  let n : @mr.Node = { a: 0.5, b: 0.0, lo: 0.0, hi: 6.0, demand: 4.0, }
+  let e = @mr.create([n, n, { ..n, demand: 8.0, }], @mr.ring(3))
   e.set_online(2, false)
   let f = e.run(1)
   assert_eq(f.mode, "Local")
