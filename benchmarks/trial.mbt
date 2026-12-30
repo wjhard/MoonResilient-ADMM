@@ -49,12 +49,20 @@ pub fn start(
     1 => Event
     _ => Adaptive
   }
-  let config = {
+  let initial = {
     ..@mr.defaults(),
     channel,
     algorithm,
     seed,
     policy: { ..@mr.policy(), threshold, },
+  }
+  // Variant 3 is a separate, opt-in sparse-network tuning experiment.
+  let config = if variant == 3 {
+    try! initial.tune_topology(n, scene.edges)
+  } else if variant == 4 {
+    { ..initial, low: 0.45, high: 0.78, }
+  } else {
+    initial
   }
   let engine = try! @mr.create(scene.nodes, scene.edges, config~)
   trials.clear()
@@ -116,6 +124,9 @@ pub fn result() -> String {
     violation = Double::max(violation, Double::max(n.lo - n.x, n.x - n.hi))
   }
   let obj : Map[String, Json] = Map([])
+  obj["timeouts"] = @json.to_json(
+    b.engine.audit().filter(x => x.contains("timeout=true")).length(),
+  )
   obj["frame"] = @json.to_json(f)
   obj["reference"] = @json.to_json(sol)
   obj["config"] = @json.to_json(b.config)
