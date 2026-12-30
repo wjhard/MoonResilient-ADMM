@@ -8,8 +8,9 @@ priv struct Pair {
 
 ///|
 fn Pair::update(self : Pair, left : Double, right : Double) -> Unit {
-  self.z = (left + right) * 0.5
-  self.u += (left - right) * 0.5
+  let (z, u) = pair_step(self.u, left, right)
+  self.z = z
+  self.u = u
 }
 
 ///|
@@ -70,18 +71,7 @@ fn Solver::solve_local(
       self.x[i] = n.project(n.demand)
       self.prices[i] = 2.0 * n.a * self.x[i] + n.b
     } else {
-      let w = self.rho * degree[i].to_double()
-      let v = n.demand + self.rho * s[i]
-      let free = (v + n.b / (2.0 * n.a)) / (w + 1.0 / (2.0 * n.a))
-      let raw = (free - n.b) / (2.0 * n.a)
-      let price = if raw < n.lo || raw > n.hi {
-        (v - n.project(raw)) / w
-      } else {
-        free
-      }
-      if !price.is_finite() || price.abs() > 1.0e50 {
-        raise Numeric("price diverged")
-      }
+      let price = n.local_price(self.rho, degree[i], s[i])
       self.prices[i] = price
       self.x[i] = n.supply(price)
     }
@@ -107,4 +97,42 @@ fn Solver::residuals(
     }
   }
   (r.sqrt(), self.rho * norm(dz))
+}
+
+///|
+/// Local update for a transport adapter. Sum contains z - u over incident
+/// active edges, with the dual sign taken from this node's perspective.
+pub fn Node::local_price(
+  n : Node,
+  rho : Double,
+  degree : Int32,
+  sum : Double,
+) -> Double raise Invalid {
+  n.validate()
+  if degree <= 0 ||
+    !rho.is_finite() ||
+    rho < 1.0e-10 ||
+    rho > 1.0e10 ||
+    !sum.is_finite() {
+    raise Input("invalid edge aggregate")
+  }
+  let w = rho * degree.to_double()
+  let v = n.demand + rho * sum
+  let free = (v + n.b / (2.0 * n.a)) / (w + 1.0 / (2.0 * n.a))
+  let raw = (free - n.b) / (2.0 * n.a)
+  let price = if raw < n.lo || raw > n.hi {
+    (v - n.project(raw)) / w
+  } else {
+    free
+  }
+  if !price.is_finite() || price.abs() > 1.0e50 {
+    raise Numeric("price diverged")
+  }
+  price
+}
+
+///|
+/// Commit a fresh pair from the local endpoint's perspective.
+pub fn pair_step(u : Double, own : Double, remote : Double) -> (Double, Double) {
+  ((own + remote) * 0.5, u + (own - remote) * 0.5)
 }

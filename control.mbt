@@ -31,8 +31,8 @@ pub fn defaults() -> Config {
     initial: 2.0,
     tolerance: 0.001,
     seed: 42,
-    low: 0.45,
-    high: 0.78,
+    low: 0.30,
+    high: 0.40,
     dwell: 6,
   }
 }
@@ -46,6 +46,8 @@ priv struct Link {
   mut enabled : Bool
   mut up : Bool
   mut timeout : Bool
+  mut epoch : Int32
+  mut silent : Int32
 }
 
 ///|
@@ -68,7 +70,8 @@ pub struct Engine {
   priv mut clock : Int32
   priv mut mode : String
   priv mut changed : Int32
-  priv mut epoch : Int32
+  priv mut resyncs : Int32
+  priv mut blocked : Int32
   priv mut switches : Int32
   priv mut quality : Double
   priv mut good : Int32
@@ -111,6 +114,8 @@ pub fn create(
       enabled: true,
       up: true,
       timeout: false,
+      epoch: 0,
+      silent: 0,
     }
   })
   let n = nodes.length()
@@ -133,7 +138,8 @@ pub fn create(
     clock: 0,
     mode,
     changed: -c.dwell,
-    epoch: 0,
+    resyncs: 0,
+    blocked: 0,
     switches: 0,
     quality: 1.0,
     good: 0,
@@ -228,6 +234,16 @@ fn Engine::admitted(self : Engine, id : Int32) -> Bool {
 }
 
 ///|
+fn Engine::reset_edge(self : Engine, k : Int32) -> Unit {
+  let l = self.links[k]
+  l.epoch = self.clock
+  l.left.flush(self.clock)
+  l.right.flush(self.clock)
+  self.core.pairs[k].z = self.core.initial
+  self.core.pairs[k].u = 0.0
+}
+
+///|
 fn Engine::sense(self : Engine) -> Unit raise Invalid {
   let t = self.clock
   let c = self.cfg
@@ -240,15 +256,25 @@ fn Engine::sense(self : Engine) -> Unit raise Invalid {
     for m in [l.left, l.right] {
       m.wire.advance(l.channel, t, up)
     }
+    // Simulated probe outcomes exist even when price transmission is suppressed.
+    // Do not confuse an expired price with a bidirectional outage.
+    l.silent = if up && l.left.wire.drop && l.right.wire.drop {
+      Int32::min(16, l.silent + 1)
+    } else {
+      0
+    }
+    // A one-way delivery stall gets two quality windows for probe retries.
     let timeout = c.algorithm == Adaptive &&
       up &&
       (
-        t - l.left.stamp > c.policy.ttl + c.policy.heartbeat ||
-        t - l.right.stamp > c.policy.ttl + c.policy.heartbeat
+        l.silent >= 16 ||
+        t - l.left.stamp > Int32::max(48, c.policy.ttl + c.policy.heartbeat) ||
+        t - l.right.stamp > Int32::max(48, c.policy.ttl + c.policy.heartbeat)
       )
     let expired = if l.timeout {
       up &&
       (
+        l.silent > 0 ||
         l.left.wire.quality < c.high ||
         l.right.wire.quality < c.high ||
         l.channel.delay > c.policy.ttl
@@ -318,6 +344,7 @@ fn Engine::sense(self : Engine) -> Unit raise Invalid {
     changed = true
   }
   let effective : Array[Edge] = []
+  let touched : Array[Int32] = []
   for k, l in self.links {
     let active = l.up &&
       desired != "Autonomous" &&
@@ -328,6 +355,9 @@ fn Engine::sense(self : Engine) -> Unit raise Invalid {
       )
     if self.active[k] != active {
       changed = true
+      touched.push(self.labels[l.edge.a])
+      touched.push(self.labels[l.edge.b])
+      self.reset_edge(k)
     }
     self.active[k] = active
     if active {
@@ -335,15 +365,32 @@ fn Engine::sense(self : Engine) -> Unit raise Invalid {
     }
   }
   if changed {
-    self.labels = components(self.online.length(), effective)
-    self.epoch = t
-    self.good = 0
-    for k, l in self.links {
-      l.left.flush(t)
-      l.right.flush(t)
-      self.core.pairs[k].z = self.core.initial
-      self.core.pairs[k].u = 0.0
+    // The supervisor already computes component feasibility for telemetry.
+    // A long infeasible island can carry unbounded price state into a merge.
+    if !touched.is_empty() {
+      let flagged = Array::make(self.labels.length(), false)
+      for id in touched {
+        flagged[id] = true
+      }
+      let shortfall = Array::make(self.labels.length(), 0.0)
+      let excess = Array::make(self.labels.length(), 0.0)
+      for i, n in self.core.nodes {
+        let id = self.labels[i]
+        shortfall[id] += n.demand - n.hi
+        excess[id] += n.lo - n.demand
+      }
+      for k, l in self.links {
+        let id = self.labels[l.edge.a]
+        if self.active[k] &&
+          flagged[id] &&
+          (shortfall[id] > 0.0 || excess[id] > 0.0) {
+          self.reset_edge(k)
+        }
+      }
     }
+    self.labels = components(self.online.length(), effective)
+    self.resyncs += 1
+    self.good = 0
     self.record("resync active links=\{effective.length()}")
   }
 }

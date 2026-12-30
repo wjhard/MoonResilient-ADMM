@@ -21,6 +21,8 @@ pub fn distance(Array[Double], Array[Double]) -> Double raise Invalid
 
 pub fn norm(Array[Double]) -> Double
 
+pub fn pair_step(Double, Double, Double) -> (Double, Double)
+
 pub fn policy() -> Policy
 
 pub fn ring(Int32) -> Array[Edge] raise Invalid
@@ -66,6 +68,7 @@ pub(all) struct Config {
   high : Double
   dwell : Int32
 }
+pub fn Config::tune_topology(Self, Int32, Array[Edge]) -> Self raise Invalid
 
 #derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) struct Edge {
@@ -107,6 +110,9 @@ pub(all) struct Frame {
   unmet : Double
   surplus : Double
   switches : Int32
+  resyncs : Int32
+  blocked : Int32
+  streak : Int32
   events : Array[String]
   nodes : Array[Reading]
   edges : Array[Path]
@@ -121,6 +127,7 @@ pub(all) struct Node {
   demand : Double
 }
 pub fn Node::cost(Self, Double) -> Double
+pub fn Node::local_price(Self, Double, Int32, Double) -> Double raise Invalid
 pub fn Node::project(Self, Double) -> Double
 pub fn Node::supply(Self, Double) -> Double
 pub fn Node::validate(Self) -> Unit raise Invalid

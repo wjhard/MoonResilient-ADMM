@@ -44,6 +44,9 @@ pub(all) struct Frame {
   unmet : Double
   surplus : Double
   switches : Int32
+  resyncs : Int32
+  blocked : Int32
+  streak : Int32
   events : Array[String]
   nodes : Array[Reading]
   edges : Array[Path]
@@ -134,6 +137,9 @@ pub fn Engine::frame(self : Engine) -> Frame {
     unmet,
     surplus,
     switches: self.switches,
+    resyncs: self.resyncs,
+    blocked: self.blocked,
+    streak: self.good,
     events,
     nodes,
     edges,
@@ -149,22 +155,28 @@ pub fn Engine::step(self : Engine) -> Unit raise Invalid {
   let s = self.core
   s.solve_local(self.active)
   let old = s.pairs.map(p => p.z)
-  let mut valid = true
+  self.blocked = 0
   for k, l in self.links {
     if !self.active[k] {
       continue
     }
     self.opportunities += 2
+    let policy = if c.algorithm == Adaptive &&
+      (l.quality() < 0.8 || (l.epoch > 0 && self.clock - l.epoch < 32)) {
+      { ..c.policy, heartbeat: Int32::min(2, c.policy.heartbeat), }
+    } else {
+      c.policy
+    }
     for m in [l.left, l.right] {
       // The simulated edge observes its own cache age. Count every retry.
       let retry = c.algorithm == Adaptive &&
-        self.clock - m.stamp > c.policy.heartbeat + l.channel.delay
+        self.clock - m.stamp > policy.heartbeat + l.channel.delay
       m.transmit(
         self.clock,
         s.prices[m.source],
-        self.clock - self.epoch,
+        self.clock - l.epoch,
         c.algorithm != Standard && !retry,
-        c.policy,
+        policy,
       )
       if m.deliver(self.clock, c.policy.ttl) {
         self.report(m.source, 0.0 / 0.0)
@@ -172,9 +184,9 @@ pub fn Engine::step(self : Engine) -> Unit raise Invalid {
       if self.clock - m.stamp > c.policy.ttl {
         m.fresh = false
       }
-      if m.stamp <= self.epoch ||
+      if m.stamp <= l.epoch ||
         self.clock - m.stamp > c.policy.ttl + c.policy.heartbeat {
-        valid = false
+        self.blocked += 1
       }
     }
     if l.left.fresh && l.right.fresh {
@@ -190,7 +202,7 @@ pub fn Engine::step(self : Engine) -> Unit raise Invalid {
   for i, n in s.nodes {
     err += s.x[i] - n.demand
   }
-  if valid &&
+  if self.blocked == 0 &&
     (self.mode == "Global" || s.nodes.length() == 1) &&
     r <= c.tolerance &&
     d <= c.tolerance &&
