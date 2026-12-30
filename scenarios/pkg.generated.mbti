@@ -7,6 +7,14 @@ import {
 }
 
 // Values
+pub fn aerial(Int32) -> Scene raise @moonresilient-admm.Invalid
+
+pub fn campus(Int32) -> Scene raise @moonresilient-admm.Invalid
+
+pub fn charging(Int32) -> Scene raise @moonresilient-admm.Invalid
+
+pub fn cloud(Int32) -> Scene raise @moonresilient-admm.Invalid
+
 pub fn compute(Int32) -> Scene raise @moonresilient-admm.Invalid
 
 pub fn demo(Int32, Int32, Int32) -> Array[@moonresilient-admm.Frame] raise @moonresilient-admm.Invalid
@@ -16,6 +24,8 @@ pub fn factory(Int32) -> Scene raise @moonresilient-admm.Invalid
 pub fn plant(Int32) -> Scene raise @moonresilient-admm.Invalid
 
 pub fn scene(Int32, Int32) -> Scene raise @moonresilient-admm.Invalid
+
+pub fn storage(Array[Double], Double) -> Scene raise @moonresilient-admm.Invalid
 
 // Errors
 
@@ -27,6 +37,7 @@ pub(all) struct Scene {
   unit : String
 }
 pub fn Scene::cut(Self, @moonresilient-admm.Engine, all~ : Bool) -> Unit raise @moonresilient-admm.Invalid
+pub fn Scene::recommended(Self, Int32, @moonresilient-admm.Config) -> @moonresilient-admm.Config raise @moonresilient-admm.Invalid
 
 // Type aliases
 

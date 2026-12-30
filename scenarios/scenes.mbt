@@ -74,6 +74,19 @@ pub fn scene(id : Int32, n : Int32) -> Scene raise @mr.Invalid {
     0 => plant(n)
     1 => compute(n)
     2 => factory(n)
+    3 => charging(n)
+    4 => {
+      if n < 4 {
+        raise @mr.Input("storage needs at least four batteries")
+      }
+      storage(
+        Array::makei(n, i => 4.0 + 4.0 * (i % 4).to_double()),
+        n.to_double() * 1.5,
+      )
+    }
+    5 => campus(n)
+    6 => cloud(n)
+    7 => aerial(n)
     _ => raise @mr.Input("unknown scene")
   }
 }
@@ -100,15 +113,8 @@ pub fn demo(
   seed : Int32,
 ) -> Array[@mr.Frame] raise @mr.Invalid {
   let s = scene(id, n)
-  let e = @mr.create(s.nodes, s.edges, config={
-    ..@mr.defaults(),
-    seed,
-    rho: if id == 2 {
-      5.0
-    } else {
-      0.7
-    },
-  })
+  let config = s.recommended(id, { ..@mr.defaults(), seed, })
+  let e = @mr.create(s.nodes, s.edges, config~)
   let frames = []
   for t in 1..<=600 {
     match (id, t) {
@@ -142,6 +148,13 @@ pub fn demo(
       (2, 71) => s.cut(e, all=false)
       (2, 101) => e.report(0, s.nodes[0].hi + 1.0)
       (2, 141) => s.cut(e, all=true)
+      (3, 61) =>
+        e.configure(s.edges[1], { ..@mr.clean(), loss: 0.85, delay: 3, })
+      (3, 81) => s.cut(e, all=false)
+      (4, 81) => e.set_online(1, false)
+      (5, 81) => e.set_online(0, false)
+      (6, 81) => e.report(0, s.nodes[0].hi + 1.0)
+      (7, 81) => s.cut(e, all=true)
       (_, 201) => e.restore()
       _ => ()
     }
