@@ -6,8 +6,8 @@ import assert from 'node:assert/strict'
 process.chdir(fileURLToPath(new URL('../',import.meta.url)))
 // The 0.1 suite owns results/raw. This checkout writes paired results separately.
 if(!process.argv.includes('--legacy-layout')){
-  console.log('Using 0.2 paired experiments. Pass --legacy-layout only in a disposable checkout.')
-  await import('./paired.mjs')
+  console.log('Using 0.3 resilience experiments. Pass --legacy-layout only in a disposable checkout.')
+  await import('./resilience.mjs')
   process.exit(0)
 }
 for(const dir of ['raw','figures','summary','logs']) mkdirSync('results/'+dir,{recursive:true})
