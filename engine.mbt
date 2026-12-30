@@ -32,6 +32,9 @@ pub(all) struct Frame {
   primal : Double
   dual : Double
   quality : Double
+  relay_hops : Int32
+  relay_lost : Int32
+  relayed : Int32
   sent : Int32
   received : Int32
   lost : Int32
@@ -89,14 +92,16 @@ pub fn Engine::frame(self : Engine) -> Frame {
       surplus += d
     }
   }
-  let mut sent = 0
+  let mut sent = self.hops
+  let mut relayed = 0
   let mut received = 0
-  let mut lost = 0
+  let mut lost = self.hop_loss
   let mut stale = 0
   let mut latency = 0
   let edges = Array::makei(self.links.length(), fn(k) {
     let l = self.links[k]
     for m in [l.left, l.right] {
+      relayed += m.relayed
       sent += m.sent
       received += m.received
       lost += m.lost
@@ -121,6 +126,9 @@ pub fn Engine::frame(self : Engine) -> Frame {
     primal: self.primal,
     dual: self.dual,
     quality: self.quality,
+    relay_hops: self.hops,
+    relay_lost: self.hop_loss,
+    relayed,
     sent,
     received,
     lost,
@@ -156,12 +164,17 @@ pub fn Engine::step(self : Engine) -> Unit raise Invalid {
   s.solve_local(self.active)
   let old = s.pairs.map(p => p.z)
   self.blocked = 0
+  if !self.flights.is_empty() {
+    self.forward()
+  }
   for k, l in self.links {
     if !self.active[k] {
       continue
     }
     self.opportunities += 2
-    let policy = if c.algorithm == Adaptive &&
+    let policy = if self.clock < self.fast_until {
+      { ..c.policy, heartbeat: 1, }
+    } else if c.algorithm == Adaptive &&
       (l.quality() < 0.8 || (l.epoch > 0 && self.clock - l.epoch < 32)) {
       { ..c.policy, heartbeat: Int32::min(2, c.policy.heartbeat), }
     } else {
@@ -178,6 +191,7 @@ pub fn Engine::step(self : Engine) -> Unit raise Invalid {
         c.algorithm != Standard && !retry,
         policy,
       )
+      self.replicate(k, m)
       if m.deliver(self.clock, c.policy.ttl) {
         self.report(m.source, 0.0 / 0.0)
       }

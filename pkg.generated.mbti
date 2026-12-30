@@ -11,7 +11,7 @@ pub fn clean() -> Channel
 
 pub fn components(Int32, Array[Edge]) -> Array[Int32] raise Invalid
 
-pub fn create(Array[Node], Array[Edge], config? : Config) -> Engine raise Invalid
+pub fn create(Array[Node], Array[Edge], config? : Config, relay? : Bool) -> Engine raise Invalid
 
 pub fn defaults() -> Config
 
@@ -68,6 +68,7 @@ pub(all) struct Config {
   high : Double
   dwell : Int32
 }
+pub fn Config::for_network(Self, Int32, Array[Edge]) -> Self raise Invalid
 pub fn Config::tune_topology(Self, Int32, Array[Edge]) -> Self raise Invalid
 
 #derive(Eq, @debug.Debug, @json.ToJson)
@@ -86,6 +87,7 @@ pub fn Engine::report(Self, Int32, Double) -> Unit raise Invalid
 pub fn Engine::restore(Self) -> Unit
 pub fn Engine::run(Self, Int32, early? : Bool) -> Frame raise Invalid
 pub fn Engine::set_online(Self, Int32, Bool) -> Unit raise Invalid
+pub fn Engine::settings(Self) -> Config
 pub fn Engine::step(Self) -> Unit raise Invalid
 
 #derive(@json.ToJson)
@@ -98,6 +100,9 @@ pub(all) struct Frame {
   primal : Double
   dual : Double
   quality : Double
+  relay_hops : Int32
+  relay_lost : Int32
+  relayed : Int32
   sent : Int32
   received : Int32
   lost : Int32

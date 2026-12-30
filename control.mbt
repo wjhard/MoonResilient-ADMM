@@ -60,6 +60,12 @@ fn Link::quality(self : Link) -> Double {
 
 ///|
 pub struct Engine {
+  priv relay : Bool
+  priv routes : Map[(Int32, Int32), Array[Mail]]
+  priv flights : Array[Flight]
+  priv mut fast_until : Int32
+  priv mut hops : Int32
+  priv mut hop_loss : Int32
   priv core : Solver
   priv cfg : Config
   priv links : Array[Link]
@@ -85,9 +91,13 @@ pub struct Engine {
 pub fn create(
   nodes : Array[Node],
   edges : Array[Edge],
-  config~ : Config = defaults(),
+  config? : Config,
+  relay~ : Bool = true,
 ) -> Engine raise Invalid {
-  let c = config
+  let c = match config {
+    Some(manual) => manual
+    None => defaults().for_network(nodes.length(), edges)
+  }
   let p = c.policy
   c.channel.validate()
   if !c.tolerance.is_finite() ||
@@ -129,6 +139,12 @@ pub fn create(
   }
   {
     core,
+    relay,
+    routes: Map([]),
+    flights: [],
+    fast_until: 0,
+    hops: 0,
+    hop_loss: 0,
     cfg: c,
     links,
     online: Array::make(n, true),
@@ -288,6 +304,11 @@ fn Engine::sense(self : Engine) -> Unit raise Invalid {
         "link \{e.a}/\{e.b} reachable=\{up && !expired} timeout=\{expired}",
       )
     }
+    // For two probe windows after a burst outage, refresh the entire active graph.
+    // A reset changes the local prices of neighbors beyond the rejoining edge.
+    if self.relay && l.timeout && up && !expired && l.channel.good_bad > 0.0 {
+      self.fast_until = t + 2 * l.left.wire.history.length()
+    }
     l.timeout = expired
     l.up = up && !expired
     if l.up {
@@ -368,6 +389,8 @@ fn Engine::sense(self : Engine) -> Unit raise Invalid {
     // The supervisor already computes component feasibility for telemetry.
     // A long infeasible island can carry unbounded price state into a merge.
     if !touched.is_empty() {
+      self.flights.clear()
+      self.routes.clear()
       let flagged = Array::make(self.labels.length(), false)
       for id in touched {
         flagged[id] = true

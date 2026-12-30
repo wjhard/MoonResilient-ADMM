@@ -56,20 +56,27 @@ pub fn start(
     seed,
     policy: { ..@mr.policy(), threshold, },
   }
-  // Variant 3 is a separate, opt-in sparse-network tuning experiment.
-  let config = if variant == 3 {
+  // Use historical settings for 0..4. Variant 5 enables burst recovery
+  // and exercises the public default constructor on clean paths and rings.
+  let config = if variant == 5 {
+    try! initial.for_network(n, scene.edges)
+  } else if variant == 3 {
     try! initial.tune_topology(n, scene.edges)
   } else if variant == 4 {
     { ..initial, low: 0.45, high: 0.78, }
   } else {
     initial
   }
-  let engine = try! @mr.create(scene.nodes, scene.edges, config~)
+  let engine = if variant == 5 && (profile == "scale" || profile == "chain") {
+    try! @mr.create(scene.nodes, scene.edges)
+  } else {
+    try! @mr.create(scene.nodes, scene.edges, config~, relay=variant == 5)
+  }
   trials.clear()
   trials.push({
     scene,
     engine,
-    config,
+    config: engine.settings(),
     profile,
     recovery: -1,
     peak_unmet: 0.0,

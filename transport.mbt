@@ -23,6 +23,7 @@ priv struct Packet {
 
 ///|
 priv struct Envelope {
+  via : Bool
   due : Int32
   original : Packet
   packet : Packet
@@ -33,6 +34,8 @@ priv struct Mail {
   source : Int32
   wire : Wire
   queue : Array[Envelope]
+  mut last_copy : Int32
+  mut relayed : Int32
   mut last : Int32
   mut advertised : Double
   mut cached : Double
@@ -52,6 +55,8 @@ fn mailbox(source : Int32, seed : Int32) -> Mail {
     source,
     wire: wire(seed),
     queue: [],
+    last_copy: -2,
+    relayed: 0,
     last: -1,
     advertised: 0.0,
     cached: 0.0,
@@ -68,6 +73,7 @@ fn mailbox(source : Int32, seed : Int32) -> Mail {
 
 ///|
 fn Mail::flush(self : Mail, t : Int32) -> Unit {
+  self.last_copy = -2
   self.last = -1
   self.stamp = t
   self.fresh = false
@@ -99,7 +105,12 @@ fn Mail::transmit(
     return
   }
   let packet = { sender: self.source, seq: self.sent, sent: t, value, }
-  self.queue.push({ due: t + self.wire.lag, original: packet, packet, })
+  self.queue.push({
+    via: false,
+    due: t + self.wire.lag,
+    original: packet,
+    packet,
+  })
 }
 
 ///|
@@ -121,6 +132,9 @@ fn Mail::deliver(self : Mail, t : Int32, ttl : Int32) -> Bool {
       self.stamp = m.sent
       self.cached = m.value
       self.received += 1
+      if e.via {
+        self.relayed += 1
+      }
       self.latency += t - m.sent
       self.fresh = true
     }
