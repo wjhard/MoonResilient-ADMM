@@ -97,6 +97,26 @@ pub fn setup(
   burst : Bool,
   raw : String,
 ) -> String {
+  session(
+    scene, n, seed, loss, delay, threshold, heartbeat, algorithm, burst, raw, false,
+  )
+}
+
+///|
+#export_name("session")
+pub fn session(
+  scene : Int32,
+  n : Int32,
+  seed : Int32,
+  loss : Double,
+  delay : Int32,
+  threshold : Double,
+  heartbeat : Int32,
+  algorithm : Int32,
+  burst : Bool,
+  raw : String,
+  relay : Bool,
+) -> String {
   let s = try {
     if scene == 8 {
       custom_scene(raw)
@@ -126,7 +146,7 @@ pub fn setup(
     seed,
     policy: { ..@mr.policy(), threshold, heartbeat, },
   })
-  let viewer = try! @mr.create(s.nodes, s.edges, config~)
+  let viewer = try! @mr.create(s.nodes, s.edges, config~, relay~)
   let baseline = try! @mr.create(s.nodes, s.edges, config={
     ..config,
     algorithm: Standard,

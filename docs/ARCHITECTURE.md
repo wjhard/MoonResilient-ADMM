@@ -19,7 +19,7 @@ The simulation runs in one process. Each optimization update uses the node's coe
 
 The browser bridge computes a reference cost at reset for display. At every tick both engines run independently with the same external inputs. The benchmark calls the reference solver after iteration. Neither client passes the result into `create` or `Engine.step`.
 
-The separate [loopback test](../scripts/loopback.mjs) exercises the same local price and pair primitives across six processes over TCP. It tests a synchronized Standard solver with a scheduled logical edge outage. The workbench and paired benchmarks continue to run in process.
+The [UDP kit](UDP.md) exchanges prices between two MoonBit endpoints with idempotent responses. The separate [loopback test](../scripts/loopback.mjs) exercises the same local price and pair primitives across six processes over TCP. It tests a synchronized Standard solver with a scheduled logical edge outage. The workbench and paired benchmarks continue to run in process.
 
 ## One clock tick
 
@@ -28,7 +28,7 @@ The separate [loopback test](../scripts/loopback.mjs) exercises the same local p
 1. [Control](../control.mbt) advances both [channel](../channel.mbt) directions of every configured edge and checks reachability. [Graph traversal](../graph.mbt) gives physical connectivity. The mode determines which links remain active.
 2. The engine recomputes component labels when needed. Changed edges and affected infeasible components discard history. Unrelated edges keep their queues, prices and multipliers. The model and cumulative counters survive.
 3. [Consensus](../consensus.mbt) accumulates each endpoint's signed incident terms. Nodes solve against the previous edge state. A disconnected node projects its demand into its own box.
-4. [Transport](../transport.mbt) attempts transmissions and consumes due packets. A pair updates only after both mailboxes have valid unconsumed data. The latest valid datum can replace an older unconsumed one.
+4. [Relay](../relay.mbt) advances alternate-path copies on burst channels. [Transport](../transport.mbt) attempts transmissions and consumes due packets. A pair updates only after both mailboxes have valid unconsumed data. The latest valid datum can replace an older unconsumed one.
 5. [Engine](../engine.mbt) measures disagreement, movement and balance. A frame copies node and edge readings on request. It carries the last 32 events. Use `audit()` for the full event list.
 
 ![Two ticks with different arrival times](../results/figures/arch-sequence.svg)

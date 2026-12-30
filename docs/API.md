@@ -1,4 +1,4 @@
-# Library reference · 0.2.0
+# Library reference · 0.3.0
 
 The root package is `wjhard/moonresilient-admm`. Use an explicit `@mr` alias. [Generated signatures](../pkg.generated.mbti) reflect the installed compiler. The library has no browser, Node, MATLAB or Python dependency.
 
@@ -8,7 +8,7 @@ Create a parent directory containing the library in `MoonResilient` and your mod
 
 ```text
 name = "example/probe"
-import { "wjhard/moonresilient-admm@0.2.0" }
+import { "wjhard/moonresilient-admm@0.3.0" }
 ```
 
 In `consumer/moon.pkg` declare the root package. For numerical verification also import `"wjhard/moonresilient-admm/verification" @verify`.
@@ -46,7 +46,7 @@ fn main {
 | `norm(x)`, `distance(x,y)` | Euclidean norm for finite, scaled inputs. Distance rejects size mismatch and nonfinite result. Raw norm and cost propagate IEEE overflow. |
 | `Edge`, `ring(n)` | Node ID is its zero-based index in the array. Each undirected `{a,b}` appears once. Empty and singleton rings have no edge. The two-node ring has one. |
 | `components(n,edges)` | Returns the lowest ID in the component of each vertex. Rejects invalid IDs, loops and parallel edges. Empty graph returns an empty array. |
-| `create(nodes,edges,config?)` | Copies local records and constructs an engine. Pass all potential edges at creation. Enable or disable them later. To change node membership or coefficients, construct another engine. |
+| `create(nodes,edges,config?,relay?)` | Copies local records and constructs an engine. Pass all potential edges at creation. Enable or disable them later. To change node membership or coefficients, construct another engine. |
 
 ## Configuration
 
@@ -64,7 +64,11 @@ Start with `@mr.defaults()` and update fields using record spread. Time is a dis
 
 ## Sparse topology tuning
 
-Use `let config = try! @mr.defaults().tune_topology(n, edges)` before creation to opt in. A connected simple path or ring with at least four nodes uses span n−1 or floor(n/2), respectively. The starting penalty is multiplied by 1.4 × min(100, span). For spans of at least 20 the maximum heartbeat is capped at 2. Other valid graphs keep the supplied configuration. The heuristic is specific to similarly scaled problems. Validate a fresh graph rather than repeatedly tuning a previously scaled configuration.
+`create(nodes, edges)` now calls `defaults().for_network(n, edges)`. It selects a starting penalty and heartbeat for connected simple paths and cycles with at least ten nodes. Inspect `engine.settings()` to see the selected configuration. Explicit `config` values win. For custom settings call `my_config.for_network(n, edges)` once before creation. The lower-level `tune_topology` works from four nodes.
+
+Span is n−1 on a path and floor(n/2) on a cycle. The initial penalty is multiplied by 1.4 × min(100, span). Heartbeat caps are 2 for spans 20–79 and 1 from 80. The heuristic assumes comparable coefficient scales. Do not tune a previously scaled configuration.
+
+Pass `relay=false` to disable burst copies and the post-timeout full-rate interval. Both features apply only to Adaptive on channels with positive `good_bad`. A timed-out burst link returning to service triggers 48 full-rate ticks across the active graph.
 
 `Node::local_price(rho,degree,sum)` accepts a positive active degree and the sum of signed incident terms. `pair_step(u,own,remote)` returns the new edge price and signed dual for one endpoint. The TCP example uses both primitives. The caller must establish message order and freshness before applying a pair update.
 
@@ -75,7 +79,7 @@ Use `let config = try! @mr.defaults().tune_topology(n, edges)` before creation t
 - `audit()` returns all logged events. A frame has the latest 32. The library is synchronous and mutable. Use a separate engine per run.
 - `Frame.nodes` contains `id,x,lo,hi,demand,trust,online,cluster`. Group by `cluster` and sum `x-demand` for each local balance. `edges` gives `a,b,up,active,quality`. A reachable edge may be excluded from coordination.
 - `step,mode,switches,quality,events,resyncs,blocked,streak` describe the clock and supervisor. Resyncs count supervisor transitions that invalidate the stop streak. Blocked counts active directions lacking a sufficiently recent post-epoch price. Streak counts consecutive qualifying ticks. Mode values are Global, Local and Autonomous. `primal,dual,balance,cost,demand,converged` describe the optimization. `unmet,surplus` sum the respective component imbalances. `shortage,excess` use capacity bounds. The former include transient error, the latter measure structural infeasibility.
-- `sent,received,lost,stale` count attempts, accepted packets, simulated drops and rejected or flushed packets. The difference is in flight. `latency` averages accepted delays. `saving` is one minus attempts divided by active directed transmission opportunities, or zero before any opportunity. Transmission frequency is its complement when opportunities exist. See [paired comparison](RESULTS_020.md) for a different denominator.
+- `sent` and `lost` include relay hops and retries. `relay_hops` and `relay_lost` isolate that cost. `received` counts end-to-end acceptances, including `relayed` copies. `stale` counts rejected/flushed mailbox packets. These counters do not form a packet conservation equation when relaying is active. `latency` averages accepted delays. `saving` is one minus attempts divided by active directed transmission opportunities, zero before any opportunity. It may be negative with relays. The [paired comparison](RESULTS_030.md) uses the actual Standard send count.
 - `@verify.solve(nodes)` returns `x,cost,price,kkt`. `@verify.kkt(nodes,x,price)` checks box limits, balance and marginal costs with the correct bound signs. An invalid argument returns positive infinity. Use after the run.
 
 ## Failure handling

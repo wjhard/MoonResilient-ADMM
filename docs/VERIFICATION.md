@@ -1,6 +1,10 @@
-# Verification record · 0.2.0
+# Verification record · 0.3.0
 
-The current local check ran 36 tests on each of Wasm, JS, Wasm GC and Native. All eight examples ran 600 ticks. The MATLAB fixture, packaged Wasm and JS consumer, [six-peer TCP test](../scripts/loopback.mjs) and 4,860 [paired comparison rows](RESULTS_020.md) were checked separately. Seven JavaScript tests cover the workbench. Chromium exercises the production app and the single-file build with the network disabled. Hosted CI status is separate.
+Run `node scripts/check.mjs` for the four backends, examples, fixtures, TCP and UDP tests, and the packaged consumer. From a full checkout use `node scripts/paired.mjs --check` for the archive and `node scripts/resilience.mjs --check` for the [0.3.0 data](RESULTS_030.md). In dashboard run `npm ci`, `npm test`, `npm run offline` and `python test/browser.py`.
+
+## Archived 0.2.0 record
+
+The 0.2.0 local check ran 36 tests on each of Wasm, JS, Wasm GC and Native. All eight examples ran 600 ticks. The MATLAB fixture, packaged Wasm and JS consumer, [six-peer TCP test](../scripts/loopback.mjs) and 4,860 [paired comparison rows](RESULTS_020.md) were checked separately. Seven JavaScript tests cover the workbench. Chromium exercises the production app and the single-file build with the network disabled. Hosted CI status is separate.
 
 Run `node scripts/check.mjs` and `node scripts/paired.mjs --check` from a full checkout. In dashboard run `npm ci`, `npm test`, `npm run offline`, then `python test/browser.py` with Playwright and Chromium installed.
 

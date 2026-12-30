@@ -1,6 +1,12 @@
 # Change log
 
-## 0.2.0 · development
+## 0.3.0 · development
+
+- Adaptive burst recovery uses alternate paths, bounded retries and a temporary full-rate interval after a timed-out link returns. Frames expose relay_hops, relay_lost and relayed. Sent and lost now include forwarding attempts.
+- Omitted configurations select settings for long paths and rings. Pass an explicit configuration and relay=false for the earlier direct-only behavior.
+- Add paired replay presets, a two-process UDP kit and [5,427 trials](docs/RESULTS_030.md), including 1,000 new burst seeds.
+
+## 0.2.0
 
 - Separate stale prices from link failure. Apply per-edge recovery and selectively reset infeasible islands. Expose blocked directions, streak and resynchronization counts.
 - Add optional sparse topology tuning, five allocation examples and hourly battery budget construction.

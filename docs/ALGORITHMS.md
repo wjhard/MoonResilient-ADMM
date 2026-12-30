@@ -52,9 +52,15 @@ Quality is the fraction of successful **potential** transmissions over 24 ticks,
 - Event sends on the first opportunity, after a reset, at the heartbeat interval, or when the absolute change from the last attempted price exceeds $\theta/(1+A/20)$, where $A$ is the tick count since the last resynchronization of this edge.
 - Adaptive shortens the heartbeat to at most two ticks when the link quality is below 0.8 or during the first 32 ticks after an edge reset. It uses the same trigger and also retries immediately when the age of the most recently accepted send timestamp exceeds heartbeat plus configured maximum lag. The simulator knows the cache age. No acknowledgment traffic is modeled. All retries count as sends.
 
-[Mailboxes](../transport.mbt) reject unknown senders, mutations relative to an immutable original, non-finite values, nonincreasing sequence numbers, future timestamps and messages older than TTL. An expired cache cannot complete a pending pair. Missing data leave the last committed edge state in place. Queue flushes and rejected arrivals contribute to the stale count. Sent minus received, lost and stale can include packets still in flight.
+[Mailboxes](../transport.mbt) reject unknown senders, mutations relative to an immutable original, non-finite values, nonincreasing sequence numbers, future timestamps and messages older than TTL. An expired cache cannot complete a pending pair. Missing data leave the last committed edge state in place. Queue flushes and rejected arrivals contribute to the stale count. With relay enabled, per-hop attempts and end-to-end acceptance are separate counters.
 
 The saving field is $1-S/O$ for $S$ attempted sends and $O$ active directional opportunities, or zero when $O=0$. It measures suppression on the active graph. A change in active links changes the denominator, so report absolute counts and unmet demand alongside this ratio.
+
+### Adaptive recovery on burst channels
+
+[Relay](../relay.mbt) can copy a real transmission when the last accepted timestamp is older than the configured heartbeat plus maximum lag. Copies start at least two ticks apart on each directed edge. A breadth-first search omits the direct edge and returns a shortest active path. Its input excludes the current drop draws. Each flight tries one hop per tick, starting on the next tick. A loss delays the same hop until the next tick. A successful hop incurs the wire lag. A copy cannot outlive min(TTL, 12) ticks, supersede a newer accepted sequence or cross an active membership change. All copies retain the original timestamp and sequence number.
+
+Hop attempts and losses contribute to the totals. Retries share the simulated channel draw with other traffic in the same direction and tick. Route discovery, acknowledgements, feedback, and contention have no separate traffic model. A burst link returning from a timeout causes 48 ticks of full-rate updates on active edges. The stop test and TTL do not change. [Experiments](RESULTS_030.md) cover both improvements and remaining failures.
 
 ## Ordered mode decisions
 

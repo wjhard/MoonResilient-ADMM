@@ -28,6 +28,7 @@ export const defaults = {
   seed: 42,
   loss: 0.03,
   burst: false,
+  relay: true,
   delay: 0,
   threshold: 0.02,
   heartbeat: 5,
@@ -49,8 +50,9 @@ export const seriesMeta = {
   primal: '原始残差',
   cost: '目标成本',
   sent: '发送量',
+  relay_hops: '中继跳数',
   dual: '对偶残差',
   gap: '成本偏差',
 }
 export const comparable = (key) => key !== 'gap'
-export const logScale = (key) => !['sent', 'cost'].includes(key)
+export const logScale = (key) => !['sent', 'relay_hops', 'cost'].includes(key)

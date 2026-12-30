@@ -1,4 +1,4 @@
-import { setup, tick, fault } from './engine.js'
+import { session, tick, fault } from './engine.js'
 import { defaults, scenes, algorithms, units } from './metrics.js'
 
 const check = (value, msg) => {
@@ -18,7 +18,8 @@ function validate(c) {
       int(c.delay, 0, 10) &&
       decimal(c.threshold, 100) &&
       int(c.heartbeat, 1, 100) &&
-      typeof (c.burst ?? false) === 'boolean',
+      typeof (c.burst ?? false) === 'boolean' &&
+      (c.relay === undefined || typeof c.relay === 'boolean'),
     '实验参数超出允许范围',
   )
   if (c.scene !== 8) return
@@ -41,20 +42,8 @@ function validate(c) {
 // One paired MoonBit session per JS instance. Only replay commands, never recorded answers.
 export function createRun(config) {
   validate(config)
-  const {
-    scene,
-    n,
-    seed,
-    loss,
-    delay,
-    threshold,
-    heartbeat,
-    algorithm,
-    steps,
-    burst = false,
-    model,
-  } = config
-  const initial = setup(
+  const { scene, n, seed, loss, delay, threshold, heartbeat, algorithm, steps, burst = false, model } = config
+  const initial = session(
     scene,
     n,
     seed,
@@ -65,6 +54,7 @@ export function createRun(config) {
     algorithm,
     burst,
     scene === 8 ? JSON.stringify(model) : '',
+    config.relay ?? true,
   )
   check(initial !== 'invalid', '模型不可行或包含重复边，请核对成本、容量与拓扑')
   const frames = [JSON.parse(initial)]
@@ -88,13 +78,14 @@ export function createRun(config) {
     injections.push({ afterStep, kind, a, b, value })
     return advance()
   }
-  return { version: '0.2.0', config: { ...config }, frames, injections, advance, inject }
+  return { version: '0.3.0', config: { relay: true, ...config }, frames, injections, advance, inject }
 }
 
 export function replay(data) {
-  if (data.nodes && data.edges)
-    return createRun({ ...defaults, scene: 8, n: data.nodes.length, model: data })
-  const { config, injections = [], frames } = data
+  if (data.nodes && data.edges) return createRun({ ...defaults, scene: 8, n: data.nodes.length, model: data })
+  const { injections = [], frames } = data
+  // Old recipes predate relay recovery and must retain their original behavior.
+  const config = { relay: false, ...data.config }
   validate(config)
   const target = data.untilStep ?? frames?.at(-1)?.step ?? config.steps
   check(
@@ -132,7 +123,7 @@ export function report(run) {
     r = recovery(run)
   const saving = f.standard.sent ? (100 * (1 - f.sent / f.standard.sent)).toFixed(2) + '%' : '无基准'
   return [
-    'MoonResilient-ADMM · 0.2.0　仿真实验报告',
+    'MoonResilient-ADMM · 0.3.0　仿真实验报告',
     scenes[c.scene] + '　' + algorithms[c.algorithm] + '　节点 ' + c.n + '　种子 ' + c.seed,
     '第 ' + f.step + ' 步 / ' + c.steps + ' 步　ρ = ' + f.rho + '　最大静默 ' + f.heartbeat + ' 步',
     '信道 ' +
@@ -154,6 +145,14 @@ export function report(run) {
       '　下限超额 ' +
       f.excess,
     '当前算法发送 ' + f.sent + ' 条　标准 ADMM 发送 ' + f.standard.sent + ' 条　相对减少 ' + saving,
+    '突发恢复 ' +
+      (c.relay && c.burst && c.algorithm === 2 ? '启用' : '未启用') +
+      '　中继逐跳发送 ' +
+      f.relay_hops +
+      '　中继丢失 ' +
+      f.relay_lost +
+      '　接纳副本 ' +
+      f.relayed,
     '重同步 ' + f.resyncs + ' 次　未通过时效检查的方向 ' + f.blocked + ' 个',
     r
       ? '最近一次恢复后所需步数　全局协同 ' +
@@ -163,7 +162,7 @@ export function report(run) {
         '　持续收敛至末步 ' +
         (r.sustained ?? '未达到')
       : '',
-    '发送量指有向价格消息的发送尝试次数。发送量减少应结合收敛状态解读。仿真步无物理时间标定。',
+    '发送量含直发、中继逐跳尝试及重试。发送量减少应结合收敛状态解读。仿真步无物理时间标定。',
     '以下为回放输入，可将 JSON 单独保存后导入工作台。',
     JSON.stringify({ config: c, untilStep: f.step, injections: run.injections }),
   ]

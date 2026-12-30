@@ -6,6 +6,8 @@ pub fn fault(Int32, Int32, Int32, Double) -> Unit
 
 pub fn reset(Int32, Int32, Int32, Double, Int32, Double, Int32, Int32) -> String
 
+pub fn session(Int32, Int32, Int32, Double, Int32, Double, Int32, Int32, Bool, String, Bool) -> String
+
 pub fn setup(Int32, Int32, Int32, Double, Int32, Double, Int32, Int32, Bool, String) -> String
 
 pub fn tick() -> String

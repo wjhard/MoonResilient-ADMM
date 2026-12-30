@@ -57,6 +57,20 @@ test('custom topology and signed bounds with a hidden component shortage', () =>
   assert.throws(() => replay({ ...model, edges: [...model.edges, model.edges[0]] }))
   assert.throws(() => replay({ ...model, nodes: [node, node, node, node] }))
 })
+test('old burst recipe keeps direct-only delivery, relay copies count toward cost', () => {
+  const config = { ...defaults, burst: true, seed: 24280663, steps: 600, loss: 0.01 }
+  delete config.relay
+  const old = replay({ config }).frames.at(-1)
+  const current = replay({ config: { ...config, relay: true } })
+  const f = current.frames.at(-1)
+  assert.equal(old.blocked, 1)
+  assert.equal(old.relay_hops, 0)
+  assert.ok(!old.converged && f.converged && f.kkt <= 0.001)
+  assert.ok(f.relayed > 0 && f.relay_hops > f.relayed)
+  assert.ok(f.sent >= f.relay_hops && f.sent < f.standard.sent)
+  assert.match(report(current), /中继逐跳发送/)
+  assert.throws(() => replay({ config: { ...config, relay: 'false' } }))
+})
 test('burst channel uses the selected seed and compact command history', () => {
   const r = createRun({ ...defaults, burst: true, loss: 0.01 })
   for (let i = 0; i < 50; i++) r.advance()

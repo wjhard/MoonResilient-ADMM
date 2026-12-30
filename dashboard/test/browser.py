@@ -115,12 +115,18 @@ with sync_playwright() as p:
         page.context.set_offline(True)
         page.goto((ROOT/'dist/MoonResilient-ADMM.html').as_uri())
         click('暂停')
-        for key in ['mild','severe','burst','recovery','stale']:
+        for key in ['mild','severe','burst','recovery','stale','rescued','timeout','large']:
             page.get_by_label('复现实验').select_option(key)
             final = current()['frames'][-1]
             assert final['step']==600
             if key=='stale':
                 assert not final['converged'] and final['blocked']==1 and final['kkt']<=.001
+            if key=='rescued':
+                assert final['converged'] and final['relayed']>0 and final['kkt']<=.001
+            if key=='timeout':
+                assert not final['converged'] and final['resyncs']==1
+            if key=='large':
+                assert final['converged'] and len(final['nodes'])==100 and final['kkt']<=.001
             if key=='recovery':
                 assert final['converged'] and final['resyncs']==2
                 expect(page.locator('.log')).to_contain_text('持续收敛')

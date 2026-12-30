@@ -1,6 +1,6 @@
 # MoonResilient-ADMM
 
-**Resilient distributed optimization and adaptive coordination for MoonBit** · 0.2.0 · [中文](README_CN.md)
+**Resilient distributed optimization and adaptive coordination for MoonBit** · 0.3.0 · [中文](README_CN.md)
 
 MoonResilient-ADMM simulates distributed price consensus, measures unsatisfied demand inside each island and tracks recovery after links return. It targets a single continuous resource with separable, strictly convex quadratic costs, node bounds and a balance constraint.
 
@@ -56,7 +56,11 @@ With Node 24 and npm, run `npm ci` then `npm run dev` inside `dashboard`. Window
 
 ## Evidence
 
-In 200 paired six-node simulations per profile, Adaptive passed 200 severe, 194 burst and 200 recovery trials at 600 ticks. The pinned 0.1 build passed 0, 7 and 177 respectively. Standard passed 195 burst trials. With mild losses the new Adaptive controller saved 74.82% of directed price sends against Standard. The deterministic 100-node clean ring required opt-in `tune_topology` under this budget. [Reproduction and failures](docs/RESULTS_020.md) · [old suite](docs/BENCHMARKS.md) · [limits](docs/LIMITATIONS.md).
+In 1,000 additional six-node burst trials, Adaptive 0.3 passed 992 at tick 600, compared with 966 for 0.2 and 981 for Standard. It sent 27.28% more price messages than 0.2 and 37.49% fewer than Standard, counting each relay hop. [Results and eight failures](docs/RESULTS_030.md) · [previous study](docs/RESULTS_020.md) · [limits](docs/LIMITATIONS.md).
+
+When `config` is omitted, `create` selects settings for long paths and rings. All four tested clean rings and paths (10, 20, 50 and 100 plant nodes) passed at tick 600. The 100-node path used every transmission opportunity. Explicit settings are respected. Run `node scripts/resilience.mjs --check` to reproduce 5,427 rows, and `node scripts/udp.mjs` to build and check the [two-peer UDP kit](docs/UDP.md).
+
+### Archived 0.1 and 0.2 comparison
 
 ![Success and message attempts](results/v020/paired.png)
 

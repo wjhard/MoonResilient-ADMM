@@ -194,13 +194,7 @@ function save(suffix, data, type = 'application/json') {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([data], { type }))
   a.download =
-    'moonresilient-' +
-    scenes[config.value.scene] +
-    '-' +
-    config.value.seed +
-    '-t' +
-    frame.value.step +
-    suffix
+    'moonresilient-' + scenes[config.value.scene] + '-' + config.value.seed + '-t' + frame.value.step + suffix
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 5000)
 }
@@ -215,7 +209,10 @@ function inspectCase(event) {
     severe: { loss: 0.55, delay: 4 },
     burst: { loss: 0.01, burst: true },
     recovery: { loss: 0.08, delay: 1 },
-    stale: { loss: 0.01, burst: true, seed: 24280663 },
+    stale: { loss: 0.01, burst: true, seed: 24280663, relay: false },
+    rescued: { loss: 0.01, burst: true, seed: 24280663, relay: true },
+    timeout: { loss: 0.01, burst: true, seed: 81915145, relay: true },
+    large: { n: 100, loss: 0 },
   }
   const config = { ...defaults, steps: 600, seed: 23758009, ...profiles[choice] }
   const injections =
@@ -238,7 +235,9 @@ function inspectCase(event) {
       ' · 最大延迟 ' +
       config.delay +
       ' 步' +
-      (choice === 'stale' ? ' · 最新价格超过时效限制，数值误差小仍不算收敛' : '')
+      (choice === 'stale' ? ' · 消息过期，试试同种子中继恢复' : '') +
+      (choice === 'rescued' ? ' · 接纳中继副本 ' + f.relayed + ' 条' : '') +
+      (choice === 'timeout' ? ' · 第 598 步双向超时，未能在截止前恢复' : '')
   })
 }
 function saveRecipe() {
@@ -363,7 +362,10 @@ start(defaults, true, 20)
             <option value="severe">重度丢包</option>
             <option value="burst">突发丢包</option>
             <option value="recovery">分区与重连</option>
-            <option value="stale">失败样本 · 消息过期</option>
+            <option value="stale">原策略 · 消息过期</option>
+            <option value="rescued">同种子 · 中继恢复</option>
+            <option value="timeout">失败样本 · 末段超时</option>
+            <option value="large">100 节点 · 无损环网</option>
           </select>
           <input
             hidden
@@ -486,10 +488,7 @@ start(defaults, true, 20)
                             width: pct(
                               Math.max(
                                 0,
-                                Math.min(
-                                  1,
-                                  Math.abs(n.x) / (Math.max(Math.abs(n.hi), Math.abs(n.lo)) || 1),
-                                ),
+                                Math.min(1, Math.abs(n.x) / (Math.max(Math.abs(n.hi), Math.abs(n.lo)) || 1)),
                               ),
                             ),
                           }"
@@ -563,12 +562,15 @@ start(defaults, true, 20)
           <div class="caption">
             <span>容量缺口 {{ fmt(frame.shortage) }} · 下限超额 {{ fmt(frame.excess) }}</span
             ><span>丢失 {{ frame.lost }}</span
-            ><small>标准 ADMM 发送 {{ frame.standard.sent }}</small>
+            ><small
+              >标准 ADMM 发送 {{ frame.standard.sent
+              }}<template v-if="frame.relay_hops"> · 中继 {{ frame.relay_hops }} 跳</template></small
+            >
           </div>
         </section>
       </div>
       <footer>
-        仿真步与物理时间无对应关系。成本偏差须结合平衡误差及各簇缺口解读。发送节省率以有效链路全发为基准。
+        仿真步与物理时间无对应关系。成本偏差须结合平衡误差及各簇缺口解读。发送量含逐跳中继，节省率以有效链路全发为基准。
       </footer>
       <dialog ref="settings">
         <form @submit.prevent="applySettings">
@@ -607,12 +609,7 @@ start(defaults, true, 20)
                 step="any"
             /></label>
             <label
-              >最大随机延迟（步）<input
-                v-model.number="draft.delay"
-                required
-                type="number"
-                min="0"
-                max="10"
+              >最大随机延迟（步）<input v-model.number="draft.delay" required type="number" min="0" max="10"
             /></label>
             <label
               >事件阈值<input
@@ -639,6 +636,14 @@ start(defaults, true, 20)
               >信道模型　<select v-model="draft.burst" aria-label="信道模型">
                 <option :value="false">独立丢包</option>
                 <option :value="true">突发丢包</option>
+              </select></label
+            >
+          </p>
+          <p v-if="draft.burst && draft.algorithm === 2">
+            <label
+              >突发恢复　<select v-model="draft.relay" aria-label="突发恢复">
+                <option :value="true">备用路径与快速重连</option>
+                <option :value="false">仅直发（0.2）</option>
               </select></label
             >
           </p>
