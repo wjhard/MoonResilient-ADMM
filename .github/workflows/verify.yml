@@ -7,12 +7,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
+          package-manager-cache: false
       - name: Install MoonBit stable
         run: |
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
@@ -34,7 +35,7 @@ jobs:
           playwright install --with-deps chromium
           python test/browser.py
       - name: Collect offline workbench and example inputs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: MoonResilient-ADMM-workbench
           path: |
