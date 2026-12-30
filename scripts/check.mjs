@@ -17,6 +17,7 @@ for(const example of ['virtual_power_plant','edge_resource_allocation','industri
 }
 run('node','scripts/compare.mjs','js','wasm','wasm-gc','native')
 run('node','scripts/loopback.mjs')
+run('node','scripts/udp.mjs')
 run('node','scripts/consumer.mjs')
 moon('coverage','analyze','--','-f','full_summary')
 

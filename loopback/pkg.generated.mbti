@@ -10,6 +10,14 @@ pub fn offer(Int32) -> String
 
 pub fn start_peer(Int32) -> Unit
 
+pub fn udp_init(Int32) -> Unit
+
+pub fn udp_offer() -> String
+
+pub fn udp_receive(String) -> String
+
+pub fn udp_result() -> String
+
 // Errors
 
 // Types and methods
