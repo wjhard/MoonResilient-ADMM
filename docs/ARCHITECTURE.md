@@ -9,22 +9,24 @@ The simulation runs in one process. Each optimization update uses the node's coe
 | Package or directory | Responsibility |
 |---|---|
 | [Root library](../moon.pkg) | Owns the validated model and all mutable engine state. There is no dependency on the reference solver. |
-| [scenarios](../scenarios/scenes.mbt) | Builds plant, compute or factory inputs. Demo schedules inject channel and node faults before selected steps. |
-| [examples](../examples/) | Three executable clients emit frame histories as JSON lines. |
+| [scenarios](../scenarios/scenes.mbt) | Builds eight allocation problems. Demo schedules inject channel and node faults before selected steps. |
+| [examples](../examples/) | Eight executable clients emit frame histories as JSON lines. |
 | [verification](../verification/reference.mbt) | Solves the same model by independent scalar bisection and checks KKT signs. |
-| [bridge](../bridge/bridge.mbt) | Compiles to an ES module. The browser calls reset, tick and fault. One session holds the selected engine and a separate standard engine. |
-| [dashboard](../dashboard/simulation.js) | Vue renders snapshots and exports frames together with the inputs and injections. |
-| [benchmarks](../benchmarks/trial.mbt) | MoonBit runs trials. [Node](../scripts/run.mjs) schedules repetitions, measures process performance and saves raw records. |
+| [bridge](../bridge/bridge.mbt) | Compiles to an ES module. The browser calls setup, tick and fault. One session holds the selected engine and a separate standard engine. |
+| [dashboard](../dashboard/simulation.js) | Vue renders snapshots and exports frames, compact replay commands and text summaries. |
+| [benchmarks](../benchmarks/trial.mbt) | MoonBit runs trials. [Node](../scripts/paired.mjs) builds two versions, checks paired inputs and records every endpoint. |
 | [crosscheck](../crosscheck/main.mbt) | Repeats a pinned five-node problem. [The comparator](../scripts/compare.mjs) reads MATLAB results only after receiving the MoonBit output. |
 
 The browser bridge computes a reference cost at reset for display. At every tick both engines run independently with the same external inputs. The benchmark calls the reference solver after iteration. Neither client passes the result into `create` or `Engine.step`.
+
+The separate [loopback test](../scripts/loopback.mjs) exercises the same local price and pair primitives across six processes over TCP. It tests a synchronized Standard solver with a scheduled logical edge outage. The workbench and paired benchmarks continue to run in process.
 
 ## One clock tick
 
 ![Core files and execution order](../results/figures/arch-modules.svg)
 
 1. [Control](../control.mbt) advances both [channel](../channel.mbt) directions of every configured edge and checks reachability. [Graph traversal](../graph.mbt) gives physical connectivity. The mode determines which links remain active.
-2. When the mode, reachability or active set changes, the engine recomputes component labels, flushes queued packets and resets **all** edge consensus variables and multipliers. This deliberately discards progress even in unaffected components. The model and cumulative counters survive.
+2. The engine recomputes component labels when needed. Changed edges and affected infeasible components discard history. Unrelated edges keep their queues, prices and multipliers. The model and cumulative counters survive.
 3. [Consensus](../consensus.mbt) accumulates each endpoint's signed incident terms. Nodes solve against the previous edge state. A disconnected node projects its demand into its own box.
 4. [Transport](../transport.mbt) attempts transmissions and consumes due packets. A pair updates only after both mailboxes have valid unconsumed data. The latest valid datum can replace an older unconsumed one.
 5. [Engine](../engine.mbt) measures disagreement, movement and balance. A frame copies node and edge readings on request. It carries the last 32 events. Use `audit()` for the full event list.

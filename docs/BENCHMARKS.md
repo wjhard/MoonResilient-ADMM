@@ -1,4 +1,6 @@
-# Paired simulation results
+# Archived 0.1.0 simulation results
+
+For the current paired comparison use [0.2 results](RESULTS_020.md). The commands and links below describe [the original checkout](https://github.com/wjhard/MoonResilient-ADMM/tree/ac4a172). Reproduce the 0.1 suite only from that version.
 
 The test answers two questions. At an equal tick budget, how many directed price transmissions were attempted, and how often did the allocation pass a global numerical check? Fewer sends can coincide with a failed allocation.
 

@@ -1,5 +1,12 @@
 # Change log
 
+## 0.2.0 · development
+
+- Separate stale prices from link failure. Apply per-edge recovery and selectively reset infeasible islands. Expose blocked directions, streak and resynchronization counts.
+- Add optional sparse topology tuning, five allocation examples and hourly battery budget construction.
+- Add paired regression data with a pinned 0.1 comparator, six TCP peers and an offline replay workbench with custom graph input and exportable reports.
+- The Frame record gained three fields. The low/high defaults are now 0.30/0.40. Old replay inputs are recomputed with the current solver.
+
 ## 0.1.0 · local development · 2026-12-15
 
 - Generalized the AdapVPP edge equations to arbitrary sparse graphs with signed demand, explicit capacity errors and an independent reference solver.

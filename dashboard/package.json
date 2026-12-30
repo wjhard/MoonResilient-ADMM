@@ -1,12 +1,13 @@
 {
   "name": "moonresilient-workbench",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "engine": "node ../scripts/bridge.mjs",
     "dev": "npm run engine && vite --host 127.0.0.1",
     "build": "npm run engine && vite build",
+    "offline": "npm run build && node offline.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test": "npm run engine && node --test test/*.test.mjs"
   },

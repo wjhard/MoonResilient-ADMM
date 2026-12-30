@@ -1,4 +1,10 @@
-# Verification record · 2026-12-15
+# Verification record · 0.2.0
+
+The current local check ran 36 tests on each of Wasm, JS, Wasm GC and Native. All eight examples ran 600 ticks. The MATLAB fixture, packaged Wasm and JS consumer, [six-peer TCP test](../scripts/loopback.mjs) and 4,860 [paired comparison rows](RESULTS_020.md) were checked separately. Seven JavaScript tests cover the workbench. Chromium exercises the production app and the single-file build with the network disabled. Hosted CI status is separate.
+
+Run `node scripts/check.mjs` and `node scripts/paired.mjs --check` from a full checkout. In dashboard run `npm ci`, `npm test`, `npm run offline`, then `python test/browser.py` with Playwright and Chromium installed.
+
+## Archived 0.1.0 record · 2026-12-15
 
 The Windows run used Moon 0.1.20261207 (454d7df), moonc v1.0.0-rc2+ca74ebe6d, moonrun 0.1.20261207, Node 24.16.0, npm 11.13.0, Python 3.12, MATLAB R2025a, Git 2.54.0.windows.1 and GitHub CLI 2.96.0. The root module uses the standard library only. [Local output](../results/logs/local-check.txt) has machine paths replaced with placeholders.
 

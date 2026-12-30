@@ -1,6 +1,6 @@
 # MoonResilient-ADMM
 
-面向弱通信环境的分布式优化与自适应协同控制引擎 · 0.1.0 · [English](README.md)
+面向弱通信环境的分布式优化与自适应协同控制引擎 · 0.2.0 · [English](README.md)
 
 当通信网络分裂时，全局供需差可能恰好为零，但一个集群缺资源，另一个集群有剩余。MoonResilient-ADMM 按连通分量统计缺口，记录各集群在失联期间的分配结果和恢复后的求解过程。
 
@@ -15,15 +15,20 @@ moon test
 moon run examples/virtual_power_plant
 moon run examples/edge_resource_allocation
 moon run examples/industrial_iot
+moon run examples/ev_charging
+moon run examples/battery_storage
+moon run examples/campus_power
+moon run examples/cloud_quota
+moon run examples/aerial_bandwidth
 ```
 
-三个入口各输出 600 行 JSON，使用种子 42。参数和故障时序见 [scenarios/scenes.mbt](scenarios/scenes.mbt)。下表为恢复后第 600 步的实测仿真结果。
+八个入口各输出 600 行 JSON，使用种子 42。参数和故障时序见 [scenarios/scenes.mbt](scenarios/scenes.mbt)。下表列出三个基础场景在第 600 步的仿真结果。
 
 | 场景 | 输入与故障 | 成本函数值 | 绝对平衡误差 |
 |---|---|---:|---:|
-| [虚拟电厂](results/figures/virtual_power_plant.svg) | 6 节点，64 kW，光伏、风电、储能，轻度及重度损伤、分裂、全断、恢复 | 104.5842 | 6.78 × 10⁻⁷ kW |
-| [边缘计算](results/figures/edge_resource_allocation.svg) | 8 节点，59 vCPU，链路延迟、调度节点失联、重连 | 135.4943 | 1.68 × 10⁻¹⁰ vCPU |
-| [工业物联网](results/figures/industrial_iot.svg) | 10 节点，50 Mbps，保留带宽下限，突发丢包、分裂、异常上报、自治、恢复 | 83.5140 | 1.92 × 10⁻⁴ Mbps |
+| [虚拟电厂](examples/virtual_power_plant) | 6 节点，64 kW，光伏、风电、储能，轻度及重度损伤、分裂、全断、恢复 | 104.5842 | 3.36 × 10⁻⁷ kW |
+| [边缘计算](examples/edge_resource_allocation) | 8 节点，59 vCPU，链路延迟、调度节点失联、重连 | 135.4943 | 2.12 × 10⁻¹² vCPU |
+| [工业物联网](examples/industrial_iot) | 10 节点，50 Mbps，保留带宽下限，突发丢包、分裂、异常上报、自治、恢复 | 83.5138 | 1.03 × 10⁻⁴ Mbps |
 
 成本使用各场景的模型系数，不能跨行业比较。电池容量 40 kWh，初始 SOC 为 55%，允许范围 20% 至 90%。按一小时、效率为 1 的单时段模型得到 ±14 kW 边界。迭代步不推进物理时间。计算场景允许连续拆分容量，不进行离散任务排程。
 
@@ -50,11 +55,15 @@ fn main {
 
 Windows 在项目根目录执行 `pwsh -File scripts/start.ps1`。也可以安装 Node 24 后进入 `dashboard`，依次运行 `npm ci` 和 `npm run dev`。浏览器直接执行 MoonBit 编译的 JS。暂停后选中链路，注入损伤，观察局部资源缺口，随后恢复并导出 JSON。[演示操作](docs/DEMO_GUIDE.md)包含三个场景的实测截图。
 
-运行 `pwsh -File scripts/test.ps1` 检查四个后端、三个示例、外部引用、MATLAB 基准、前端测试和生产构建。安装 [绘图依赖](scripts/requirements.txt) 后用 `pwsh -File scripts/reproduce.ps1` 刷新实验数据与图表。其他平台的命令见[验证记录](docs/VERIFICATION.md)。
+在 dashboard 目录运行 `npm run offline`，双击 `dist/MoonResilient-ADMM.html` 即可离线使用。选择“复现实验”查看重度丢包或消息过期样本。支持[导入自定义模型与故障记录](dashboard/example-replay.json)、重新计算和下载报告。
 
-![30 个种子下的末步成功率和 Wilson 区间](results/figures/monte-carlo.png)
+## 新旧版本对照
 
-600 步预算内，轻度损伤下标准和自适应方法均成功 30/30。自适应平均发送 1775.3 条，较标准的 7200 条少 75.34%。重度损伤下，标准成功 30/30，自适应为 0/30。全部 1515 次测量记录均保留。[实验方法、逐组统计与原始数据](docs/BENCHMARKS.md)。实验只覆盖进程内通信模型，未接入工业现场网络。
+在 6 节点环上，每组运行 200 个相同种子的试验，每次 600 步。新版自适应算法在重度丢包、突发丢包、分区重连下分别通过 200、194、200 次，旧版分别通过 0、7、177 次。轻度损伤下两版均全部通过，新版相对标准 ADMM 少发送 74.82% 的价格消息。100 节点无损环须单独启用 `tune_topology` 才在本轮预算内通过。未接入现场无线网络。
+
+![各组成功率和平均发送量](results/v020/paired.png)
+
+运行 `node scripts/check.mjs` 检查四个后端、八个示例、六进程 TCP 回环、外部引用与 MATLAB 基准。使用完整 Git 历史运行 `node scripts/paired.mjs --check` 复查全部 4,860 条记录。[复现说明与失败样本](docs/RESULTS_020.md) · [旧版实验存档](docs/BENCHMARKS.md) · [工作台验证](docs/VERIFICATION.md)
 
 ## 来源与许可
 

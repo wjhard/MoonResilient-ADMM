@@ -778,3 +778,65 @@ form p {
     transition: none !important;
   }
 }
+
+.experiment,
+.experiment > div,
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.experiment,
+.notice {
+  font-size: 12px;
+  color: var(--sub);
+  margin: 0 0 14px;
+}
+.experiment button,
+.experiment select,
+.notice button {
+  min-height: 28px;
+  font-size: 12px;
+}
+.notice {
+  color: var(--mint);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1200px) {
+  .status {
+    display: none;
+  }
+  .scenes {
+    gap: 6px;
+  }
+}
+@media (max-width: 970px) {
+  .navbar {
+    flex-wrap: wrap;
+    padding-top: 10px;
+  }
+  .scenes {
+    flex: 100%;
+    order: 3;
+    justify-content: space-between;
+  }
+}
+@media (max-width: 540px) {
+  .scenes button svg {
+    display: none;
+  }
+  .scenes {
+    gap: 2px;
+    flex-wrap: wrap;
+  }
+  .scenes select {
+    font-size: 12px;
+    padding: 0 3px;
+    min-height: 30px;
+  }
+  .experiment > div {
+    width: 100%;
+  }
+}

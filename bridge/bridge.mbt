@@ -4,6 +4,8 @@ priv struct Session {
   viewer : @mr.Engine
   baseline : @mr.Engine
   reference : Double
+  price : Double
+  config : @mr.Config
   channel : @mr.Channel
 }
 
@@ -17,6 +19,11 @@ fn Session::snapshot(self : Session) -> String {
     abort("frame must be an object")
   }
   obj["standard"] = @json.to_json(self.baseline.frame())
+  obj["kkt"] = Json::number(
+    @verify.kkt(self.scene.nodes, f.nodes.map(n => n.x), self.price),
+  )
+  obj["rho"] = Json::number(self.config.rho)
+  obj["heartbeat"] = @json.to_json(self.config.policy.heartbeat)
   obj["gap"] = Json::number((f.cost - self.reference).abs())
   Json::object(obj).stringify()
 }
@@ -33,37 +40,106 @@ pub fn reset(
   heartbeat : Int32,
   algorithm : Int32,
 ) -> String {
-  let s = try! @sc.scene(scene, n)
+  setup(scene, n, seed, loss, delay, threshold, heartbeat, algorithm, false, "")
+}
+
+///|
+#derive(FromJson)
+priv struct InputNode {
+  a : Double
+  b : Double
+  lo : Double
+  hi : Double
+  demand : Double
+}
+
+///|
+#derive(FromJson)
+priv struct InputEdge {
+  a : Int32
+  b : Int32
+}
+
+///|
+#derive(FromJson)
+priv struct InputScene {
+  nodes : Array[InputNode]
+  edges : Array[InputEdge]
+}
+
+///|
+fn custom_scene(raw : String) -> @sc.Scene raise {
+  let input : InputScene = @json.from_json(@json.parse(raw))
+  let nodes : Array[@mr.Node] = input.nodes.map(n => {
+    a: n.a,
+    b: n.b,
+    lo: n.lo,
+    hi: n.hi,
+    demand: n.demand,
+  })
+  let edges : Array[@mr.Edge] = input.edges.map(e => { a: e.a, b: e.b, })
+  @mr.validate(nodes)
+  ignore(@mr.components(nodes.length(), edges))
+  { nodes, edges, unit: "unit", }
+}
+
+///|
+#export_name("setup")
+pub fn setup(
+  scene : Int32,
+  n : Int32,
+  seed : Int32,
+  loss : Double,
+  delay : Int32,
+  threshold : Double,
+  heartbeat : Int32,
+  algorithm : Int32,
+  burst : Bool,
+  raw : String,
+) -> String {
+  let s = try {
+    if scene == 8 {
+      custom_scene(raw)
+    } else {
+      @sc.scene(scene, n)
+    }
+  } catch {
+    _ => return "invalid"
+  }
+  if s.nodes.length() != n {
+    return "invalid"
+  }
   let mode : @mr.Algorithm = match algorithm {
     0 => Standard
     1 => Event
     _ => Adaptive
   }
-  let channel = { ..@mr.clean(), loss, delay, }
-  let config = {
+  let channel : @mr.Channel = if burst {
+    { loss, delay, good_bad: 0.08, bad_good: 0.24, burst: 0.95, }
+  } else {
+    { ..@mr.clean(), loss, delay, }
+  }
+  let config = try! s.recommended(scene, {
     ..@mr.defaults(),
     algorithm: mode,
     channel,
     seed,
-    rho: if scene == 2 {
-      5.0
-    } else {
-      0.7
-    },
     policy: { ..@mr.policy(), threshold, heartbeat, },
-  }
+  })
   let viewer = try! @mr.create(s.nodes, s.edges, config~)
   let baseline = try! @mr.create(s.nodes, s.edges, config={
     ..config,
     algorithm: Standard,
   })
-  let solution = try! @verify.solve(s.nodes)
+  let solution = @verify.solve(s.nodes) catch { _ => return "invalid" }
   sessions.clear()
   sessions.push({
     scene: s,
     viewer,
     baseline,
     reference: solution.cost,
+    price: solution.price,
+    config,
     channel,
   })
   sessions[0].snapshot()

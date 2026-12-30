@@ -49,8 +49,8 @@ Each direction has a separate seeded [Gilbert-Elliott process](../channel.mbt). 
 Quality is the fraction of successful **potential** transmissions over 24 ticks, initialized with successes. This simulated side information is available even during silence. It ignores latency, which is tracked separately. The displayed link quality averages the two directions and is zero if unreachable. Network quality $Q$ averages all configured links, with zero for an empty graph.
 
 - Standard attempts both directions on every active edge each tick.
-- Event sends on the first opportunity, after a reset, at the heartbeat interval, or when the absolute change from the last attempted price exceeds $\theta/(1+A/20)$, where $A$ is the tick count since the last resynchronization.
-- Adaptive uses the same trigger and also retries immediately when the age of the most recently accepted send timestamp exceeds heartbeat plus configured maximum lag. The simulator knows the cache age. No acknowledgment traffic is modeled. All retries count as sends.
+- Event sends on the first opportunity, after a reset, at the heartbeat interval, or when the absolute change from the last attempted price exceeds $\theta/(1+A/20)$, where $A$ is the tick count since the last resynchronization of this edge.
+- Adaptive shortens the heartbeat to at most two ticks when the link quality is below 0.8 or during the first 32 ticks after an edge reset. It uses the same trigger and also retries immediately when the age of the most recently accepted send timestamp exceeds heartbeat plus configured maximum lag. The simulator knows the cache age. No acknowledgment traffic is modeled. All retries count as sends.
 
 [Mailboxes](../transport.mbt) reject unknown senders, mutations relative to an immutable original, non-finite values, nonincreasing sequence numbers, future timestamps and messages older than TTL. An expired cache cannot complete a pending pair. Missing data leave the last committed edge state in place. Queue flushes and rejected arrivals contribute to the stale count. Sent minus received, lost and stale can include packets still in flight.
 
@@ -60,7 +60,7 @@ The saving field is $1-S/O$ for $S$ attempted sends and $O$ active directional o
 
 ![Adaptive transitions](../results/figures/arch-modes.svg)
 
-[The supervisor](../control.mbt) starts according to connectivity, with its first dwell test already satisfied. A live link must be enabled and both endpoints admitted. Adaptive additionally times out an active link if either direction's send timestamp is older than TTL plus heartbeat. A timed-out link is eligible to rejoin when both directional qualities reach $H$ and its configured delay is at most TTL. Disabling it clears that timeout flag. Defaults are $L=0.45$, $H=0.78$ and dwell of 6 ticks. Dwell is measured from a mode change.
+[The supervisor](../control.mbt) starts according to connectivity, with its first dwell test already satisfied. A live link must be enabled and both endpoints admitted. Adaptive times out an active edge after 16 consecutive ticks of bidirectional probe loss or a one-way sample age greater than max(48, TTL + configured heartbeat). The latter allows two channel-history windows. The separate stop freshness check remains TTL plus configured heartbeat. A timed-out link is eligible to rejoin after at least one probe succeeds in the current tick, both directional qualities reach $H$ and its configured delay is at most TTL. Disabling it clears that timeout flag. Defaults are $L=0.30$, $H=0.40$ and dwell of 6 ticks. Dwell is measured from a mode change.
 
 Apply the first matching rule at each sensing step.
 
@@ -72,7 +72,7 @@ Apply the first matching rule at each sensing step.
 6. From Global, enter Local if dwell has elapsed and $Q<L$. Otherwise stay in Global.
 7. From Local or a recovering Autonomous state, enter Global if dwell has elapsed and $Q\ge H$. Otherwise select Local.
 
-Adaptive Local uses only live links with quality at least $L/2$. It can have one component while waiting for recovery. Each active component runs the same local update, with singleton fallback. Reachability, mode or active-link changes start a fresh epoch. The engine discards queued messages, resets all edge prices and multipliers, forces resends and clears the convergence streak. Repeated resets can prevent convergence.
+Adaptive Local uses only live links with quality at least $L/2$. It can have one component while waiting for recovery. Each active component runs the same local update, with singleton fallback. Reachability, mode or active-link changes clear the convergence streak. Edges changing active status start a new epoch, flush queues and reset consensus variables. If such an edge touches a previously infeasible component, its internal active edges also reset to prevent unbounded prices contaminating a merge. Other edges retain state.
 
 An invalid simulated resource report reduces trust by 0.65, clipped at zero. An admitted score of at least 0.5 can recover by 0.02 per valid report up to 1. A report must be finite, in bounds and within tolerance of the simulated allocation. The supervisor excludes low-trust nodes from communication on the next sensing pass. Operator restoration resets trust, connectivity settings and channels to the initial configuration. It does not rewind the random streams, counters or history. These checks rely on trusted in-process state and provide no cryptographic proof.
 
@@ -85,7 +85,7 @@ r=\sqrt{\sum_{e=(i,j)}[(p_i-z_e)^2+(p_j-z_e)^2]},\qquad
 s=\rho\sqrt{\sum_i\left[\sum_{e\ni i}(z_e^+-z_e^{old})\right]^2}.
 $$
 
-Here $z_e$ in $r$ denotes the post-update value. The engine requires $r$, $s$ and $|\sum_i x_i-D|$ each at or below tolerance for three consecutive ticks in Global, with a single-node exception to the mode requirement. All active directions must have accepted a sample sent strictly after the last epoch boundary and no older than TTL plus heartbeat. The initial boundary is tick zero. A fixed budget can continue past this test and later lose convergence. Early exit is opt-in. The stop test does not certify optimality.
+Here $z_e$ in $r$ denotes the post-update value. The engine requires $r$, $s$ and $|\sum_i x_i-D|$ each at or below tolerance for three consecutive ticks in Global, with a single-node exception to the mode requirement. All active directions must have accepted a sample sent strictly after their own last epoch boundary and no older than TTL plus heartbeat. The initial boundary is tick zero. A fixed budget can continue past this test and later lose convergence. Early exit is opt-in. The stop test does not certify optimality.
 
 For component $C$, define $B_C=\sum_{i\in C}(x_i-d_i)$. Unmet demand sums $\max(0,-B_C)$ and surplus sums $\max(0,B_C)$. Global balance $|\sum_C B_C|$ can mask simultaneous shortfalls and surpluses. Structural shortage uses $\max(0,\sum_{i\in C}(d_i-h_i))$ per component and structural excess uses $\max(0,\sum_{i\in C}(\ell_i-d_i))$. A locally infeasible nontrivial component can accumulate large prices. Its residuals and shortages remain visible.
 

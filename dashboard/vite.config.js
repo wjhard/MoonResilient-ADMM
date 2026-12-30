@@ -13,4 +13,8 @@ const notices = {
   },
 }
 
-export default defineConfig({ plugins: [vue(), notices], base: './' })
+export default defineConfig({
+  plugins: [vue(), notices],
+  base: './',
+  build: { assetsInlineLimit: 256 * 1024 },
+})

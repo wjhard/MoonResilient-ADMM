@@ -1,6 +1,6 @@
 # MoonResilient-ADMM
 
-**Resilient distributed optimization and adaptive coordination for MoonBit** · 0.1.0 · [中文](README_CN.md)
+**Resilient distributed optimization and adaptive coordination for MoonBit** · 0.2.0 · [中文](README_CN.md)
 
 MoonResilient-ADMM simulates distributed price consensus, measures unsatisfied demand inside each island and tracks recovery after links return. It targets a single continuous resource with separable, strictly convex quadratic costs, node bounds and a balance constraint.
 
@@ -16,15 +16,20 @@ moon test
 moon run examples/virtual_power_plant
 moon run examples/edge_resource_allocation
 moon run examples/industrial_iot
+moon run examples/ev_charging
+moon run examples/battery_storage
+moon run examples/campus_power
+moon run examples/cloud_quota
+moon run examples/aerial_bandwidth
 ```
 
 Each command emits 600 JSON lines. Read the final balance together with `mode`, `unmet`, `shortage` and `converged`. Zero net imbalance can conceal a shortage in one island and an equal surplus in another.
 
 | Example | Problem | Disturbance | Final balance error |
 |---|---|---|---:|
-| [Power](results/figures/virtual_power_plant.svg) | PV, wind and one-hour battery dispatch, 6 nodes | Light and heavy losses, partition, blackout, repair | 6.78 × 10⁻⁷ kW |
-| [Compute](results/figures/edge_resource_allocation.svg) | Fractional vCPU capacity, 8 nodes | Degraded link and dispatcher isolation | 1.68 × 10⁻¹⁰ vCPU |
-| [Factory](results/figures/industrial_iot.svg) | Bandwidth with minimum reservations, 10 nodes | Burst loss, split, anomalous report, isolation and recovery | 1.92 × 10⁻⁴ Mbps |
+| [Power](examples/virtual_power_plant) | PV, wind and one-hour battery dispatch, 6 nodes | Light and heavy losses, partition, blackout, repair | 3.36 × 10⁻⁷ kW |
+| [Compute](examples/edge_resource_allocation) | Fractional vCPU capacity, 8 nodes | Degraded link and dispatcher isolation | 2.12 × 10⁻¹² vCPU |
+| [Factory](examples/industrial_iot) | Bandwidth with minimum reservations, 10 nodes | Burst loss, split, anomalous report, isolation and recovery | 1.03 × 10⁻⁴ Mbps |
 
 These are seed 42 simulations. Solver iterations do not advance physical time. The 40 kWh battery starts at 55% SOC. A single one-hour interval with unit efficiency and SOC bounds of 20–90% gives ±14 kW. The compute example divides continuous capacity. It does not assign indivisible jobs.
 
@@ -51,9 +56,11 @@ With Node 24 and npm, run `npm ci` then `npm run dev` inside `dashboard`. Window
 
 ## Evidence
 
-Across 30 mildly impaired seeds, Adaptive used 1,775.3 directed sends on average versus 7,200 for Standard. Both passed all 30 final checks. Under severe impairment Standard passed 30 and Adaptive passed none. Full results cover 1,515 fixed-budget trials including failed runs. [Protocol, intervals and data](docs/BENCHMARKS.md) · [model boundaries](docs/LIMITATIONS.md).
+In 200 paired six-node simulations per profile, Adaptive passed 200 severe, 194 burst and 200 recovery trials at 600 ticks. The pinned 0.1 build passed 0, 7 and 177 respectively. Standard passed 195 burst trials. With mild losses the new Adaptive controller saved 74.82% of directed price sends against Standard. The deterministic 100-node clean ring required opt-in `tune_topology` under this budget. [Reproduction and failures](docs/RESULTS_020.md) · [old suite](docs/BENCHMARKS.md) · [limits](docs/LIMITATIONS.md).
 
-![Success and 95% Wilson intervals](results/figures/monte-carlo.png)
+![Success and message attempts](results/v020/paired.png)
+
+Run `node scripts/paired.mjs --check` from a full clone to check 4,860 rows. The six-peer TCP integration test in `node scripts/loopback.mjs` uses synchronous Standard ADMM. The lossy benchmarks run in-process. Build a self-contained HTML workbench with `npm run offline` in dashboard. Import the [example recipe](dashboard/example-replay.json) to reproduce a partition and reconnect.
 
 Run `node scripts/check.mjs` for the four backends, scenarios, MATLAB fixture comparison and an external ZIP import. The native target needs a working C toolchain. The consumer test uses Python 3 from the system or Windows launcher. For the UI, run `npm test` and `npm run build` in `dashboard`. Windows wrappers include `scripts/test.ps1` and `scripts/reproduce.ps1`. [Verification](docs/VERIFICATION.md) · [architecture](docs/ARCHITECTURE.md) · [contributing](CONTRIBUTING.md).
 

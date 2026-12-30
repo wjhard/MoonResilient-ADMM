@@ -26,8 +26,9 @@ import {
 } from '@lucide/vue'
 import NetworkMap from './Network.vue'
 import Comparison from './Comparison.vue'
-import { createRun } from './simulation.js'
+import { createRun, recovery, replay, report } from './simulation.js'
 import {
+  scenes,
   algorithms,
   defaults,
   allocation,
@@ -41,7 +42,8 @@ import {
   linkLabel,
 } from './metrics.js'
 
-const scenes = ['虚拟电厂', '边缘计算', '工业物联网']
+const notice = ref(''),
+  fileInput = ref()
 const icons = [Zap, Server, Factory]
 const config = ref({ ...defaults })
 const draft = ref({})
@@ -69,11 +71,19 @@ const latestTransition = computed(() => frame.value.events.findLast((e) => e.inc
 const alerts = computed(() => frame.value.events.filter((e) => e !== latestTransition.value).reverse())
 const recovered = computed(() => {
   const end = frame.value.step
-  const restore = run.value.injections.findLast((e) => e.kind === 0)
-  if (!restore) return ''
-  const since = restore.afterStep
-  const t = run.value.frames.find((f) => f.step > since && f.mode === 'Global')
-  return t ? '恢复全局用时 ' + (t.step - since) + ' 步' : '恢复后 ' + (end - since) + ' 步仍未全局协同'
+  const r = recovery(run.value)
+  if (!r) return ''
+  const ticks = (v) => (v == null ? '未达到' : v + ' 步')
+  return (
+    '恢复全局用时 ' +
+    ticks(r.global) +
+    ' · 首次收敛 ' +
+    ticks(r.first) +
+    ' · 持续收敛至第 ' +
+    end +
+    ' 步 ' +
+    ticks(r.sustained)
+  )
 })
 const metrics = computed(() => {
   const f = frame.value
@@ -129,6 +139,7 @@ function guarded(action) {
 }
 function start(cfg, auto = false, warmup = 0) {
   playing.value = false
+  notice.value = ''
   failure.value = ''
   guarded(() => {
     const r = createRun(cfg)
@@ -179,20 +190,93 @@ function inject(k) {
   if (finished.value) playing.value = false
   faultsPanel.value.close()
 }
-function download() {
-  const output = new Blob([JSON.stringify(run.value)], { type: 'application/json' })
+function save(suffix, data, type = 'application/json') {
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(output)
+  a.href = URL.createObjectURL(new Blob([data], { type }))
   a.download =
     'moonresilient-' +
-    ['vpp', 'edge', 'iiot'][config.value.scene] +
+    scenes[config.value.scene] +
     '-' +
     config.value.seed +
     '-t' +
     frame.value.step +
-    '.json'
+    suffix
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+}
+function download() {
+  save('.json', JSON.stringify(run.value))
+}
+function inspectCase(event) {
+  const choice = event.target.value
+  event.target.value = ''
+  const profiles = {
+    mild: { loss: 0.1, delay: 1 },
+    severe: { loss: 0.55, delay: 4 },
+    burst: { loss: 0.01, burst: true },
+    recovery: { loss: 0.08, delay: 1 },
+    stale: { loss: 0.01, burst: true, seed: 24280663 },
+  }
+  const config = { ...defaults, steps: 600, seed: 23758009, ...profiles[choice] }
+  const injections =
+    choice === 'recovery'
+      ? [
+          { afterStep: 79, kind: 6 },
+          { afterStep: 159, kind: 0 },
+        ]
+      : []
+  guarded(() => {
+    mountReplay(replay({ config, injections }))
+    const f = frame.value
+    notice.value =
+      '已重算 600 步 · ' +
+      (f.converged && f.kkt <= 0.001 ? '通过末步检查' : '未通过末步检查') +
+      ' · 种子 ' +
+      config.seed +
+      ' · 丢包率 ' +
+      pct(config.loss) +
+      ' · 最大延迟 ' +
+      config.delay +
+      ' 步' +
+      (choice === 'stale' ? ' · 最新价格超过时效限制，数值误差小仍不算收敛' : '')
+  })
+}
+function saveRecipe() {
+  const { config, injections } = run.value
+  save('-replay.json', JSON.stringify({ config, injections, untilStep: frame.value.step }))
+}
+function saveReport() {
+  save('.txt', '\uFEFF' + report(run.value), 'text/plain;charset=utf-8')
+}
+function chooseScene(scene) {
+  const { model, ...base } = config.value
+  start({ ...base, scene }, true)
+}
+function mountReplay(r) {
+  playing.value = false
+  run.value = r
+  frame.value = r.frames.at(-1)
+  config.value = { ...r.config }
+  selected.value = node.value = edge.value = 0
+  notice.value = ''
+  failure.value = ''
+}
+async function loadExperiment(event) {
+  const file = event.target.files[0]
+  if (!file) return
+  event.target.value = ''
+  playing.value = false
+  try {
+    if (file.size > 128 * 1024 * 1024) throw Error('文件超过 128 MB，请使用精简回放文件')
+    const data = JSON.parse(await file.text())
+    mountReplay(replay(data))
+    notice.value =
+      '已用 MoonBit 重算至第 ' + frame.value.step + ' 步 · ' + run.value.injections.length + ' 次操作'
+  } catch (e) {
+    // MoonBit holds a single session. Reconstruct the old session on failure.
+    if (run.value) mountReplay(replay(run.value))
+    notice.value = '导入失败 · ' + e.message
+  }
 }
 let timer
 watch([playing, speed], () => {
@@ -207,16 +291,27 @@ start(defaults, true, 20)
 <template>
   <nav>
     <div class="wrap navbar">
-      <div class="brand"><img src="./mark.svg" alt="" width="35" />MoonResilient <small>ADMM</small></div>
+      <div class="brand">
+        <img src="./mark.svg?inline" alt="" width="35" />MoonResilient <small>ADMM</small>
+      </div>
       <div class="scenes">
         <button
-          v-for="(s, i) in scenes"
+          v-for="(s, i) in scenes.slice(0, 3)"
           :key="s"
           :aria-pressed="config.scene === i"
-          @click="start({ ...config, scene: i }, true)"
+          @click="chooseScene(i)"
         >
           <component :is="icons[i]" />{{ s }}
         </button>
+        <select
+          aria-label="更多场景"
+          :value="config.scene >= 3 ? config.scene : -1"
+          @change="chooseScene(Number($event.target.value))"
+        >
+          <option disabled :value="-1">更多场景</option>
+          <option v-for="(s, i) in scenes.slice(3, 8)" :key="s" :value="i + 3">{{ s }}</option>
+          <option v-if="config.scene === 8" :value="8" disabled>自定义模型</option>
+        </select>
       </div>
       <div class="end">
         <span class="status"><b></b>MoonBit 本地仿真</span
@@ -234,12 +329,7 @@ start(defaults, true, 20)
               playing ? '暂停' : finished ? '重跑' : frame.step ? '继续' : '开始'
             }}
           </button>
-          <button
-            title="单步"
-            aria-label="单步"
-            :disabled="finished"
-            @click="stepOnce"
-          >
+          <button title="单步" aria-label="单步" :disabled="finished" @click="stepOnce">
             <StepForward />
           </button>
           <button title="重置" aria-label="重置" @click="start(config)"><RotateCcw /></button>
@@ -260,6 +350,37 @@ start(defaults, true, 20)
           <button :disabled="finished" @click="inject(0)"><RefreshCcw />网络恢复</button>
         </div>
       </div>
+      <div class="experiment">
+        <span
+          >{{ scenes[config.scene] }} · {{ config.burst ? '突发丢包' : '独立丢包' }} · ρ
+          {{ fmt(frame.rho) }} · 重同步 {{ frame.resyncs }} 次 · KKT {{ fmt(frame.kkt, 4) }} · 待更新
+          {{ frame.blocked }} 个方向</span
+        >
+        <div>
+          <select aria-label="复现实验" @change="inspectCase">
+            <option value="" disabled selected>复现实验</option>
+            <option value="mild">轻度丢包</option>
+            <option value="severe">重度丢包</option>
+            <option value="burst">突发丢包</option>
+            <option value="recovery">分区与重连</option>
+            <option value="stale">失败样本 · 消息过期</option>
+          </select>
+          <input
+            hidden
+            ref="fileInput"
+            type="file"
+            accept=".json"
+            aria-label="回放文件"
+            @change="loadExperiment"
+          />
+          <button @click="fileInput.click()">导入回放</button>
+          <button @click="saveRecipe">保存回放</button>
+          <button @click="saveReport">下载报告</button>
+        </div>
+      </div>
+      <p class="notice" v-if="notice" role="status">
+        {{ notice }} <button @click="notice = ''">关闭</button>
+      </p>
       <div class="kpis">
         <section
           v-for="([name, value, metric, sub, icon, color], i) in metrics"
@@ -339,7 +460,7 @@ start(defaults, true, 20)
                   <th>节点</th>
                   <th>簇</th>
                   <th>分配 / 上限</th>
-                  <th title="资源分配绝对值 / 上限，储能负值代表充电">利用率</th>
+                  <th title="资源分配绝对值 / 上下限绝对值中的较大值，储能负值代表充电">利用率</th>
                   <th>信任</th>
                 </tr>
               </thead>
@@ -360,9 +481,21 @@ start(defaults, true, 20)
                   <td>
                     <div class="meter">
                       <div class="track">
-                        <b :style="{ width: pct(Math.max(0, Math.min(1, Math.abs(n.x) / n.hi))) }"></b>
+                        <b
+                          :style="{
+                            width: pct(
+                              Math.max(
+                                0,
+                                Math.min(
+                                  1,
+                                  Math.abs(n.x) / (Math.max(Math.abs(n.hi), Math.abs(n.lo)) || 1),
+                                ),
+                              ),
+                            ),
+                          }"
+                        ></b>
                       </div>
-                      {{ pct(Math.abs(n.x) / n.hi, 0) }}
+                      {{ pct(Math.abs(n.x) / (Math.max(Math.abs(n.hi), Math.abs(n.lo)) || 1), 0) }}
                     </div>
                   </td>
                   <td :class="{ warn: n.trust < 0.5 }">{{ pct(n.trust, 0) }}</td>
@@ -389,7 +522,12 @@ start(defaults, true, 20)
             <button @click="openFault(4)" :disabled="finished"><Link2Off />节点测试</button>
           </div>
         </section>
-        <Comparison :history="run.frames" :frame="frame" :algorithm="algorithm" />
+        <Comparison
+          :injections="run.injections"
+          :history="run.frames"
+          :frame="frame"
+          :algorithm="algorithm"
+        />
         <section class="panel audit">
           <header>
             <h2><SquareTerminal />运行日志</h2>
@@ -423,7 +561,7 @@ start(defaults, true, 20)
             <p class="sub">t=0 {{ scenes[config.scene] }} · {{ algorithm }} · {{ config.n }} 节点</p>
           </div>
           <div class="caption">
-            <span>容量缺口 {{ fmt(frame.shortage) }}</span
+            <span>容量缺口 {{ fmt(frame.shortage) }} · 下限超额 {{ fmt(frame.excess) }}</span
             ><span>丢失 {{ frame.lost }}</span
             ><small>标准 ADMM 发送 {{ frame.standard.sent }}</small>
           </div>
@@ -433,9 +571,7 @@ start(defaults, true, 20)
         仿真步与物理时间无对应关系。成本偏差须结合平衡误差及各簇缺口解读。发送节省率以有效链路全发为基准。
       </footer>
       <dialog ref="settings">
-        <form
-          @submit.prevent="applySettings"
-        >
+        <form @submit.prevent="applySettings">
           <header>
             <h2><SlidersHorizontal />实验参数</h2>
             <button type="button" aria-label="关闭" @click="settings.close()"><X /></button>
@@ -446,7 +582,15 @@ start(defaults, true, 20)
                 <option v-for="(a, i) in algorithms" :value="i" :key="a">{{ a }}</option>
               </select></label
             >
-            <label>节点数<input v-model.number="draft.n" required type="number" min="4" max="100" /></label>
+            <label
+              >节点数<input
+                v-model.number="draft.n"
+                :disabled="draft.scene === 8"
+                required
+                type="number"
+                min="4"
+                max="100"
+            /></label>
             <label
               >随机种子<input v-model.number="draft.seed" type="number" required min="0" max="2147483647"
             /></label>
@@ -490,6 +634,15 @@ start(defaults, true, 20)
                 :disabled="draft.algorithm === 0"
             /></label>
           </div>
+          <p>
+            <label
+              >信道模型　<select v-model="draft.burst" aria-label="信道模型">
+                <option :value="false">独立丢包</option>
+                <option :value="true">突发丢包</option>
+              </select></label
+            >
+          </p>
+          <p v-if="draft.burst">良好转差概率 8%，恢复概率 24%，差状态下丢包率 95%。</p>
           <p>应用参数将开始新实验，清空本次记录。需要保留数据时请先导出。</p>
           <div class="buttons">
             <button type="button" @click="draft = { ...defaults, scene: config.scene }">填入默认值</button

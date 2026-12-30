@@ -2,7 +2,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { ChartLine } from '@lucide/vue'
 import { seriesMeta, logScale, comparable, fmt } from './metrics.js'
-const props = defineProps({ history: Array, frame: Object, algorithm: String })
+const props = defineProps({ injections: Array, history: Array, frame: Object, algorithm: String })
 const key = ref('balance')
 const container = ref()
 const width = ref(600)
@@ -77,6 +77,18 @@ function inspect(e) {
           <text x="43" y="4" text-anchor="end">{{ log ? '1e' + v : parseFloat(v.toFixed(1)) }}</text>
         </g>
         <text v-for="t in ticks" :key="t" :x="x(t)" y="179" text-anchor="middle">{{ t }}</text>
+        <line
+          v-for="e in injections"
+          :key="e.afterStep"
+          :x1="x(e.afterStep + 1)"
+          :x2="x(e.afterStep + 1)"
+          y1="10"
+          y2="156"
+          :stroke="e.kind === 0 ? 'var(--mint)' : 'var(--amber)'"
+          stroke-dasharray="4 3"
+        >
+          <title>第 {{ e.afterStep + 1 }} 步 · {{ e.kind === 0 ? '恢复' : '故障' }}</title>
+        </line>
         <line v-if="cursor !== null" :x1="x(index)" :x2="x(index)" y1="10" y2="156" stroke="#7993a7" />
         <g v-for="(s, j) in series" :key="s.label">
           <path

@@ -10,6 +10,6 @@ if (!(Test-Path node_modules/.bin/vite.cmd)) {
 }
 npm.cmd test
 if ($LASTEXITCODE) {throw "UI tests failed"}
-npm.cmd run build
+npm.cmd run offline
 if ($LASTEXITCODE) {throw "UI build failed"}
 

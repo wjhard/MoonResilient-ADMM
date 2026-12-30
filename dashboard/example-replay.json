@@ -1,0 +1,77 @@
+{
+  "config": {
+    "scene": 8,
+    "n": 4,
+    "seed": 42,
+    "loss": 0.01,
+    "burst": false,
+    "delay": 1,
+    "threshold": 0.02,
+    "heartbeat": 5,
+    "algorithm": 2,
+    "steps": 600,
+    "model": {
+      "nodes": [
+        {
+          "a": 0.3,
+          "b": 1,
+          "lo": 0,
+          "hi": 4,
+          "demand": 6
+        },
+        {
+          "a": 0.3,
+          "b": 1,
+          "lo": 0,
+          "hi": 4,
+          "demand": 6
+        },
+        {
+          "a": 0.2,
+          "b": 0.9,
+          "lo": 0,
+          "hi": 10,
+          "demand": 1
+        },
+        {
+          "a": 0.2,
+          "b": 0.9,
+          "lo": 0,
+          "hi": 10,
+          "demand": 1
+        }
+      ],
+      "edges": [
+        {
+          "a": 0,
+          "b": 1
+        },
+        {
+          "a": 1,
+          "b": 2
+        },
+        {
+          "a": 2,
+          "b": 3
+        }
+      ]
+    }
+  },
+  "injections": [
+    {
+      "afterStep": 79,
+      "kind": 3,
+      "a": 1,
+      "b": 2,
+      "value": 0
+    },
+    {
+      "afterStep": 159,
+      "kind": 0,
+      "a": 0,
+      "b": 0,
+      "value": 0
+    }
+  ],
+  "untilStep": 600
+}

@@ -1,11 +1,26 @@
 <script setup>
 import { computed } from 'vue'
-import { Sun, Wind, BatteryCharging, Cpu, Radio, Link2Off, Waypoints } from '@lucide/vue'
+import {
+  Sun,
+  Wind,
+  BatteryCharging,
+  Cpu,
+  Radio,
+  PlugZap,
+  Building2,
+  Cloud,
+  Plane,
+  Box,
+  Link2Off,
+  Waypoints,
+} from '@lucide/vue'
 import { modeLabels, pct, id, nodeLabel, linkLabel, units } from './metrics.js'
 const props = defineProps({ frame: Object, scene: Number, selected: Number })
 defineEmits(['pick', 'inspect'])
 const icon = (i) =>
-  props.scene === 0 ? [Sun, Wind, BatteryCharging][i % 3] : props.scene === 1 ? Cpu : Radio
+  props.scene === 0
+    ? [Sun, Wind, BatteryCharging][i % 3]
+    : [null, Cpu, Radio, PlugZap, BatteryCharging, Building2, Cloud, Plane, Box][props.scene]
 const total = computed(() => props.frame.nodes.length)
 const live = computed(() => props.frame.edges.filter((e) => e.active).length)
 const clusters = computed(() => Array.from(new Set(props.frame.nodes.map((n) => n.cluster))))

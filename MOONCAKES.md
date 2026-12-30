@@ -26,6 +26,6 @@ fn main {
 
 The allocations approach 5 and 3. Inspect f.converged, f.balance and f.unmet together. A disconnected network can have zero net imbalance and unmet local demand. Handle Invalid for external inputs instead of using try! as in this fixed example.
 
-Select Standard, Event or Adaptive with the algorithm field of defaults(). The scenarios subpackage constructs power, fractional compute and bandwidth problems. The verification subpackage independently solves the bounded quadratic model and checks KKT conditions. The root library does not call the verifier.
+Select Standard, Event or Adaptive with the algorithm field of defaults(). The scenarios subpackage provides eight models including charging, storage and bandwidth. The optional Config::tune_topology method selects a starting penalty for paths and rings. Inspect blocked, streak and resyncs when diagnosing stale messages or changes in connectivity. The verification subpackage independently solves the bounded quadratic model and checks KKT conditions. The root library does not call the verifier.
 
 [API](https://github.com/wjhard/MoonResilient-ADMM/blob/main/docs/API.md) · [Algorithms](https://github.com/wjhard/MoonResilient-ADMM/blob/main/docs/ALGORITHMS.md) · [Examples](https://github.com/wjhard/MoonResilient-ADMM/tree/main/examples) · [Limits](https://github.com/wjhard/MoonResilient-ADMM/blob/main/docs/LIMITATIONS.md) · [MIT](https://github.com/wjhard/MoonResilient-ADMM/blob/main/LICENSE)

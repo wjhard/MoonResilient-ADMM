@@ -7,7 +7,7 @@ From the repository root run `node scripts/check.mjs`, then `node scripts/consum
 ## Mooncakes
 
 
-Use the same GitHub account for [Mooncakes login](https://docs.moonbitlang.com/en/stable/tutorial/tour.html#publishing-the-library). Confirm the namespace and verify 0.1.0 has never been released. Increase the version according to semantic versioning on future releases. Verify the default visibility is public and no `private = true` option remains.
+Use the same GitHub account for [Mooncakes login](https://docs.moonbitlang.com/en/stable/tutorial/tour.html#publishing-the-library). Confirm the namespace and verify 0.2.0 has never been released. Increase the version according to semantic versioning on future releases. Verify the default visibility is public and no `private = true` option remains.
 
 ```powershell
 moon login
@@ -31,7 +31,7 @@ $probe = Join-Path ([IO.Path]::GetTempPath()) ("moonprobe" + [guid]::NewGuid().T
 moon new $probe
 Push-Location $probe
 try {
-  moon add wjhard/moonresilient-admm@0.1.0
+  moon add wjhard/moonresilient-admm@0.2.0
   New-Item -ItemType Directory -Path cmd/checklib | Out-Null
   'import { "wjhard/moonresilient-admm" @mr }' + "`n" + 'pkgtype(kind: "executable")' | Set-Content cmd/checklib/moon.pkg -Encoding utf8
   'fn main { println(@mr.norm([3.0, 4.0])) }' | Set-Content cmd/checklib/main.mbt -Encoding utf8

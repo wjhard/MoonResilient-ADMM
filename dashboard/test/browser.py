@@ -109,6 +109,44 @@ with sync_playwright() as p:
     for width in [1920,1280,1024,768,390]:
         page.set_viewport_size({'width':width,'height':900})
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"),width
+    # Load the single-file build again with network access disabled.
+    if (ROOT/'dist/MoonResilient-ADMM.html').exists():
+        page.set_viewport_size({'width':1440,'height':1000})
+        page.context.set_offline(True)
+        page.goto((ROOT/'dist/MoonResilient-ADMM.html').as_uri())
+        click('暂停')
+        for key in ['mild','severe','burst','recovery','stale']:
+            page.get_by_label('复现实验').select_option(key)
+            final = current()['frames'][-1]
+            assert final['step']==600
+            if key=='stale':
+                assert not final['converged'] and final['blocked']==1 and final['kkt']<=.001
+            if key=='recovery':
+                assert final['converged'] and final['resyncs']==2
+                expect(page.locator('.log')).to_contain_text('持续收敛')
+        for index in range(3,8):
+            page.get_by_label('更多场景').select_option(str(index))
+            click('暂停')
+            assert current()['config']['scene']==index
+        page.get_by_label('回放文件').set_input_files(ROOT/'example-replay.json')
+        expect(page.locator('.notice')).to_contain_text('重算至第 600 步')
+        result=current()
+        assert result['frames'][100]['shortage']==4
+        assert result['frames'][-1]['converged']
+        assert result['frames'][-1]['kkt']<=.001
+        with page.expect_download() as saved:
+            click('保存回放')
+        click('重置')
+        page.get_by_label('回放文件').set_input_files(saved.value.path())
+        expect(page.locator('.notice')).to_contain_text('重算至第 600 步')
+        assert current()==result
+        page.get_by_label('回放文件').set_input_files({'name':'bad.json','mimeType':'application/json','buffer':b'{"config":false}'})
+        expect(page.locator('.notice')).to_contain_text('导入失败')
+        assert current()==result
+        with page.expect_download() as doc:
+            click('下载报告')
+        assert '独立 KKT' in doc.value.path().read_text(encoding='utf-8-sig')
+        print('Offline build, all presets, replay, invalid import rollback and text report passed')
     browser.close()
     assert not errors,errors
     print("Chromium passed controls, topology, seeded JSON export, three scenes, fault recovery and responsive layout.")
