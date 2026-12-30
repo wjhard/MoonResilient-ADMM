@@ -22,17 +22,16 @@ for method,label,color,symbol,dy in [
             r=data[method,profile]
             y=index+dy
             if axis is axes[0]:
-                x=int(r['passed'])/2
-                axis.plot([100*float(r['wilsonLow']),100*float(r['wilsonHigh'])],[y,y],
-                          color=color,lw=1.5)
+                x=100*int(r['passed'])/int(r['count'])
+                right=100*float(r['wilsonHigh'])
+                axis.plot([100*float(r['wilsonLow']),right],[y,y],color=color,lw=1.5)
                 text=f'{x:g}%'
-                offset=3
             else:
-                x=float(r['sent'])
+                right=x=float(r['sent'])
                 text=f'{x:,.0f}'
-                offset=175
             axis.scatter([x],[y],label=label if index==0 else None,s=44,color=color,marker=symbol,zorder=3)
-            axis.text(x+offset,y,text,va='center',color=color,fontsize=9)
+            axis.annotate(text,(right,y),xytext=(7,0),textcoords='offset points',
+                          va='center',color=color,fontsize=9)
 for i,ax in enumerate(axes):
     ax.spines[:].set_visible(False)
     ax.set_yticks(range(4),['Mild','Severe','Burst','Rejoin'] if i==0 else ['']*4)
@@ -46,6 +45,6 @@ for i,ax in enumerate(axes):
                  loc='left',fontsize=12,weight='bold',color='#14374a',pad=12)
 fig.legend(*axes[0].get_legend_handles_labels(),ncol=3,frameon=False,loc='lower center',bbox_to_anchor=(.5,.02))
 fig.savefig(root/'paired.png',dpi=300)
-fig.savefig(root/'paired.pdf')
+fig.savefig(root/'paired.pdf',metadata={'CreationDate':None})
 if __name__=='__main__' and '--preview' in __import__('sys').argv:
     fig.savefig(root.parent.parent/'_build'/'paired-proof.png',dpi=80)
