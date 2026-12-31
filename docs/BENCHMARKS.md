@@ -1,6 +1,6 @@
 # Archived 0.1.0 simulation results
 
-See [0.4 scale and delay tests](RESULTS_040.md), [0.3 burst recovery](RESULTS_030.md) and [0.2 paired tests](RESULTS_020.md). The commands and links below describe [the original checkout](https://github.com/wjhard/MoonResilient-ADMM/tree/ac4a172). Reproduce the 0.1 suite only from that version.
+See [0.5 communication budgets](RESULTS_050.md), [0.4 scale and delay tests](RESULTS_040.md), [0.3 burst recovery](RESULTS_030.md) and [0.2 paired tests](RESULTS_020.md). The commands and links below describe [the original checkout](https://github.com/wjhard/MoonResilient-ADMM/tree/ac4a172). Reproduce the 0.1 suite only from that version.
 
 The test answers two questions. At an equal tick budget, how many directed price transmissions were attempted, and how often did the allocation pass a global numerical check? Fewer sends can coincide with a failed allocation.
 

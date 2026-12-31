@@ -35,6 +35,9 @@ priv struct Mail {
   wire : Wire
   queue : Array[Envelope]
   mut last_copy : Int32
+  mut validated : Bool
+  mut direct_stamp : Int32
+  mut direct_price : Double
   mut relayed : Int32
   mut last : Int32
   mut advertised : Double
@@ -56,6 +59,9 @@ fn mailbox(source : Int32, seed : Int32) -> Mail {
     wire: wire(seed),
     queue: [],
     last_copy: -2,
+    validated: false,
+    direct_stamp: 0,
+    direct_price: 0.0,
     relayed: 0,
     last: -1,
     advertised: 0.0,
@@ -74,6 +80,8 @@ fn mailbox(source : Int32, seed : Int32) -> Mail {
 ///|
 fn Mail::flush(self : Mail, t : Int32) -> Unit {
   self.last_copy = -2
+  self.validated = false
+  self.direct_stamp = 0
   self.last = -1
   self.stamp = t
   self.fresh = false
@@ -130,10 +138,14 @@ fn Mail::deliver(self : Mail, t : Int32, ttl : Int32) -> Bool {
     } else {
       self.accepted = m.seq
       self.stamp = m.sent
+      self.validated = true
       self.cached = m.value
       self.received += 1
       if e.via {
         self.relayed += 1
+      } else {
+        self.direct_stamp = m.sent
+        self.direct_price = m.value
       }
       self.latency += t - m.sent
       self.fresh = true

@@ -1,5 +1,5 @@
 ///|
-/// Explicit experiments for the built-in plant. Shortcuts and Diverse add the same physical links.
+/// Explicit experiments for the built-in plant. Each profile declares its physical graph and send policy.
 #derive(Eq, Debug)
 pub(all) enum Profile {
   Legacy
@@ -7,6 +7,10 @@ pub(all) enum Profile {
   Intensive
   Shortcuts
   Diverse
+  Budgeted
+  Triangles
+  Reserve
+  Cascade
 }
 
 ///|
@@ -14,7 +18,10 @@ pub(all) struct Plan {
   scene : Scene
   config : @mr.Config
   relaxation : Double
+  cascade : Bool
+  reserve : Bool
   multipath : Bool
+  relay_budget : Int32?
 }
 
 ///|
@@ -29,7 +36,15 @@ pub fn Scene::plan(
   let n = self.nodes.length()
   let tuned = self.recommended(id, config, legacy=profile == Legacy)
   if profile == Legacy || profile == Balanced {
-    return { scene: self, config: tuned, relaxation: 1.0, multipath: false, }
+    return {
+      scene: self,
+      config: tuned,
+      relaxation: 1.0,
+      cascade: false,
+      reserve: false,
+      multipath: false,
+      relay_budget: None,
+    }
   }
   if id != 0 || n < 20 || self.edges != @mr.ring(n) {
     raise @mr.Input(
@@ -37,16 +52,39 @@ pub fn Scene::plan(
     )
   }
   let policy = { ..config.policy, heartbeat: 1, }
-  if profile == Shortcuts || profile == Diverse {
+  if profile != Intensive {
     let edges = self.edges.copy()
     let stride = n.to_double().sqrt().to_int()
     for i in 0..<n {
       edges.push({ a: i, b: (i + stride) % n, })
     }
+    let dense = profile == Triangles || profile == Reserve || profile == Cascade
+    if dense {
+      // Each ring edge and shortcut now has two-hop alternatives.
+      for i in 0..<n {
+        edges.push({ a: i, b: (i + stride + 1) % n, })
+      }
+    }
+    let bounded = profile == Budgeted || dense
+    let gain = if dense { 0.13 } else { 0.24 }
+    let floor = if dense { 2.0 } else { 3.0 }
+    let rho = if bounded {
+      Double::max(floor, gain * n.to_double().sqrt())
+    } else {
+      3.0
+    }
+    let cap = if bounded && config.algorithm == @mr.Adaptive {
+      Some(if dense { n } else { 2 * n })
+    } else {
+      None
+    }
     return {
-      multipath: profile == Diverse,
+      cascade: profile == Cascade && config.algorithm == @mr.Adaptive,
+      reserve: profile == Reserve && config.algorithm == @mr.Adaptive,
+      multipath: profile != Shortcuts,
+      relay_budget: cap,
       scene: { ..self, edges, },
-      config: { ..config, policy, rho: 3.0, },
+      config: { ..config, policy, rho, },
       relaxation: 1.0,
     }
   }
@@ -55,7 +93,10 @@ pub fn Scene::plan(
   let alpha = if delay { 1.3 } else { 1.6 }
   {
     scene: self,
+    cascade: false,
+    reserve: false,
     multipath: false,
+    relay_budget: None,
     config: { ..config, policy, rho: gain * n.to_double(), },
     relaxation: if config.algorithm == @mr.Adaptive {
       alpha
@@ -77,7 +118,10 @@ pub fn Plan::start(
     self.scene.edges,
     config=self.config,
     relaxation=self.relaxation,
+    cascade=self.cascade,
+    reserve=self.reserve,
     multipath=self.multipath,
+    relay_budget?=self.relay_budget,
     relay~,
     rejoin=rejoin.unwrap_or(relay),
   )

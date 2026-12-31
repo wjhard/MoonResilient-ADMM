@@ -6,7 +6,16 @@ import { performance } from 'node:perf_hooks'
 import assert from 'node:assert/strict'
 import { fork } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { udpInit, udpOffer, udpReceive, udpResult } from './peer.mjs'
+import {
+  udpInit,
+  udpOffer,
+  udpReceive,
+  udpResult,
+  retryInit,
+  retryWait,
+  retrySample,
+  retryTimeout,
+} from './peer.mjs'
 
 const [mode = 'self-test', local, remote, run] = process.argv.slice(2)
 const localOnly = mode === 'self-test' || mode === 'loop-worker'
@@ -42,6 +51,8 @@ const network = localOnly ? 'loopback' : 'private-address pair'
 let attempts = 0,
   suppressed = 0,
   duplicates = 0
+let bytesSent = 0,
+  bytesReceived = 0
 let child
 const deadline = setTimeout(() => {
   throw Error('UDP run missed its 180-second deadline')
@@ -58,6 +69,7 @@ function listen() {
       if (!incoming) return
       const reply = udpReceive(incoming)
       if (!reply) return
+      bytesReceived += buf.length
       const repeat = incoming === last
       if (repeat) duplicates++
       else {
@@ -69,18 +81,18 @@ function listen() {
         suppressed++
         return
       }
-      socket.send(wrap(reply))
+      const outgoing = wrap(reply)
+      bytesSent += outgoing.length
+      socket.send(outgoing)
       if (lastRound === limit && !grace)
-        grace = setTimeout(
-          () => resolve({ rounds: lastRound, duplicates, suppressed }),
-          localOnly ? 250 : 2000,
-        )
+        grace = setTimeout(() => resolve({ rounds: lastRound, duplicates, suppressed }), 8500)
     })
   })
 }
 
 function exchange(buf) {
   return new Promise((resolve, reject) => {
+    const start = performance.now()
     let timer,
       tries = 0
     const finish = (err) => {
@@ -92,14 +104,20 @@ function exchange(buf) {
     }
     const receive = (data) => {
       const reply = read(data)
-      if (reply && udpReceive(reply)) finish()
+      if (reply && udpReceive(reply)) {
+        bytesReceived += data.length
+        if (tries === 1) retrySample(performance.now() - start)
+        finish()
+      }
     }
     const send = () => {
       if (tries === 8) return finish(Error('No valid reply after eight attempts'))
+      if (tries) retryTimeout()
       tries++
       attempts++
+      bytesSent += buf.length
       socket.send(buf)
-      timer = setTimeout(send, localOnly ? 30 : 150)
+      timer = setTimeout(send, retryWait())
     }
     socket.on('message', receive)
     socket.once('error', finish)
@@ -109,6 +127,7 @@ function exchange(buf) {
 
 try {
   if (mode === 'loop-worker') assert(process.send, 'Only the self-test can launch this mode')
+  retryInit()
   udpInit(server ? 1 : 0)
   socket.bind(localOnly ? 0 : server ? 43711 : 43710, host)
   await once(socket, 'listening')
@@ -122,8 +141,25 @@ try {
     if (localOnly) {
       assert.equal(stats.suppressed, 15)
       assert(stats.duplicates >= 15)
-      process.send({ ...stats, allocation })
-    } else console.log(JSON.stringify({ network, ...stats, allocation }))
+      process.send({ ...stats, allocation, bytesSent, bytesReceived })
+    } else {
+      const maxError = Math.max(Math.abs(allocation[0] - 5), Math.abs(allocation[1] - 3))
+      console.log(
+        JSON.stringify({
+          network,
+          role: 'serve',
+          experiment: label,
+          transport: 'UDP',
+          ...stats,
+          allocation,
+          bytesSent,
+          bytesReceived,
+          maxError,
+          success: maxError < 1e-9,
+        }),
+      )
+      if (!(maxError < 1e-9)) process.exitCode = 1
+    }
   } else {
     let finished
     if (localOnly) {
@@ -150,6 +186,7 @@ try {
       injected = stats.suppressed
       assert.deepEqual(stats.allocation, allocation)
       assert.equal(stats.rounds, limit)
+      assert(stats.bytesReceived <= bytesSent && stats.bytesSent >= bytesReceived)
       assert(attempts >= limit + 15)
       assert(maxError < 1e-9)
     }
@@ -157,8 +194,13 @@ try {
       JSON.stringify({
         network,
         transport: 'UDP',
+        role: 'run',
+        experiment: label,
         rounds: limit,
         attempts,
+        bytesSent,
+        bytesReceived,
+        finalTimeoutMs: retryWait(),
         retries: attempts - limit,
         withheldResponses: injected,
         allocation,
@@ -166,6 +208,7 @@ try {
         success: maxError < 1e-9,
         medianRoundMs: times[299],
         p95RoundMs: times[569],
+        p99RoundMs: times[593],
       }),
     )
     if (!(maxError < 1e-9)) process.exitCode = 1

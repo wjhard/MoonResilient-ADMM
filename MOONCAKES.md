@@ -2,9 +2,11 @@
 
 Native MoonBit simulation of distributed resource allocation on sparse graphs with delay, loss, partition and recovery. Each node owns its quadratic cost, bounds and demand share. The optimization problem has one scalar resource balance.
 
-## Plans in 0.4
+## Plans in 0.5
 
 The scenarios package offers Legacy and Balanced settings for the built-in models. For the plant ring, Intensive uses relaxed pair updates and sends every tick. Shortcuts and Diverse require extra physical connections. Each option has a different communication cost. The engine stop flag checks residuals, balance and cache freshness. Use the verification package separately for an independent KKT check.
+
+For plants with at least 20 nodes, Budgeted caps forwarding at two attempts per node on average each tick. Triangles, Reserve and Cascade each add a second set of shortcuts and share a graph-wide budget equal to the node count. Select these profiles explicitly. In Adaptive mode they send directly on every active directed edge every tick. Frames report cumulative forwarding attempts, reused quotes and deferred attempts. The simulator observes cache timestamps and membership.
 
 ## Import
 

@@ -1,6 +1,6 @@
-# Verification record · 0.4.0
+# Verification record · 0.5.0
 
-Run `node scripts/check.mjs` for the four backends, examples, fixtures, TCP and UDP tests, and the packaged consumer. From a full checkout use `node scripts/paired.mjs --check` for the archive and `node scripts/resilience.mjs --check` for the [0.3.0 data](RESULTS_030.md). Run `node scripts/scale.mjs --check` for the [4,152 scale records](RESULTS_040.md). In dashboard run `npm ci`, `npm test`, `npm run offline` and `python test/browser.py`.
+Run `node scripts/check.mjs` for the four backends, examples, fixtures, TCP and UDP tests, and the packaged consumer. From a full checkout use `node scripts/paired.mjs --check` for the archive and `node scripts/resilience.mjs --check` for the [0.3.0 data](RESULTS_030.md). Run `node scripts/scale.mjs --check` for the [4,152 scale records](RESULTS_040.md). Run `node scripts/budget.mjs --check` for [4,050 trials](RESULTS_050.md) and `node scripts/tails.mjs --check` for the separate 120-tick follow-ups. The kit tests include synthetic report and trace fixtures. In dashboard run `npm ci`, `npm test`, `npm run offline` and `python test/browser.py`.
 
 ## Archived 0.2.0 record
 

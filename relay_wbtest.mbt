@@ -153,3 +153,152 @@ test "a 14-node ring records the missing route without phantom transmissions" {
   assert_eq(e.frame().sent, 1)
   assert_eq(e.frame().relay_hops, 0)
 }
+
+///|
+test "a hard forwarding limit counts even dropped hops" {
+  let node : Node = { a: 0.5, b: 0.0, lo: 0.0, hi: 2.0, demand: 1.0, }
+  let e = create(Array::make(4, node), ring(4), relay_budget=1, config={
+    ..defaults(),
+    policy: { ..policy(), heartbeat: 1, },
+  })
+  for _ in 0..<3 {
+    ignore(e.run(1))
+  }
+  let route = e.alternate(0, 0, 1)
+  route[1].wire.drop = true
+  for i in 1..<=3 {
+    e.flights.push({
+      target: e.links[0].left,
+      packet: { sender: 0, seq: 10 + i, sent: 2, value: 1.0, },
+      route,
+      next: 1,
+      due: 3,
+    })
+  }
+  e.forward()
+  assert_eq(e.hops, 1)
+  assert_eq(e.hop_loss, 1)
+  assert_eq(e.postponed, 2)
+  e.clock = 16
+  e.forward()
+  assert_eq(e.hops, 1)
+  assert_eq(e.expired_copies, 3)
+}
+
+///|
+test "budget settings require the same price on every outgoing edge per tick" {
+  let a : Node = { a: 0.5, b: 0.0, lo: 0.0, hi: 4.0, demand: 2.0, }
+  let cfg = { ..defaults(), policy: { ..policy(), heartbeat: 1, }, }
+  for
+    c in [
+      defaults(),
+      { ..cfg, algorithm: Standard, },
+      { ..cfg, algorithm: Event, },
+    ] {
+    assert_true(
+      (Some(create([a], [], config=c, relay_budget=1)) catch { _ => None })
+      is None,
+    )
+  }
+  assert_true(
+    (Some(create([a], [], config=cfg, relay_budget=-1)) catch { _ => None })
+    is None,
+  )
+  assert_true(
+    (Some(create([a], [], config=cfg, reserve=true)) catch { _ => None })
+    is None,
+  )
+  for cap in [0, 1, 3] {
+    let e = create(
+      Array::make(5, a),
+      ring(5),
+      config={ ..cfg, channel: { ..clean(), loss: 0.48, delay: 2, }, },
+      relay_budget=cap,
+    )
+    let mut previous = 0
+    for _ in 0..<200 {
+      let f = e.run(1)
+      assert_true(f.relay_hops - previous <= cap)
+      assert_eq(f.sent, e.opportunities + f.relay_hops)
+      previous = f.relay_hops
+    }
+    if cap == 0 {
+      assert_eq(e.reused, 0)
+    } else {
+      assert_true(e.hops > 0)
+    }
+  }
+}
+
+///|
+test "reused first hop preserves original time and sequence despite a delayed arrival" {
+  let a : Node = { a: 0.5, b: 0.0, lo: 0.0, hi: 4.0, demand: 2.0, }
+  let edges = ring(3)
+  let e = create(
+    Array::make(3, a),
+    edges,
+    config={ ..defaults(), policy: { ..policy(), heartbeat: 1, }, },
+    relay_budget=1,
+  )
+  let route = e.alternate(0, 0, 1)
+  let target = e.links[0].left
+  let first = route[0]
+  target.wire.drop = true
+  for t in 1..<=6 {
+    target.transmit(t, t.to_double(), t, false, e.cfg.policy)
+    first.wire.lag = 2
+    first.transmit(t, t.to_double(), t, false, e.cfg.policy)
+    ignore(first.deliver(t, 12))
+  }
+  e.clock = 7
+  e.offer_cached(0, target, 0, route)
+  e.offer_cached(0, target, 0, route)
+  assert_eq(e.reused, 1)
+  assert_eq(e.flights.length(), 1)
+  assert_eq(e.flights[0].packet.seq, 4)
+  assert_eq(e.flights[0].packet.sent, 4)
+  e.forward()
+  ignore(target.deliver(7, 12))
+  assert_eq(target.cached, 4.0)
+  assert_eq(target.stamp, 4)
+  assert_eq(e.hops, 1)
+  e.reset_edge(0)
+  e.offer_cached(0, target, 1, route)
+  assert_true(e.flights.is_empty())
+  first.flush(7)
+  assert_eq(first.direct_stamp, 0)
+}
+
+///|
+test "cascade keeps the age of an accepted relay and never forwards a reset stamp" {
+  let a : Node = { a: 0.5, b: 0.0, lo: 0.0, hi: 4.0, demand: 2.0, }
+  let e = create(
+    Array::make(3, a),
+    ring(3),
+    config={ ..defaults(), policy: { ..policy(), heartbeat: 1, }, },
+    relay_budget=1,
+    multipath=true,
+    cascade=true,
+  )
+  let path = e.alternate(0, 0, 1)
+  let target = e.links[0].left
+  target.sent = 8
+  let first = path[0]
+  let packet : Packet = { sender: 0, seq: 4, sent: 4, value: 3.25, }
+  first.queue.push({ due: 8, via: true, original: packet, packet, })
+  ignore(first.deliver(8, 12))
+  assert_eq(first.direct_stamp, 0)
+  e.clock = 9
+  e.offer_cached(0, target, 0, path)
+  assert_eq(e.flights.length(), 1)
+  assert_true(e.flights[0].packet == packet)
+  e.clock = 17
+  e.forward()
+  assert_eq(e.expired_copies, 1)
+  e.offer_cached(0, target, 1, path)
+  assert_true(e.flights.is_empty())
+  first.flush(16)
+  target.sent = 16
+  e.offer_cached(0, target, 1, path)
+  assert_true(e.flights.is_empty())
+}

@@ -5,6 +5,7 @@ target/
 node_modules/
 dist/
 dashboard/engine.js
+dashboard/budget-engine.js
 .env*
 *.pem
 *.key

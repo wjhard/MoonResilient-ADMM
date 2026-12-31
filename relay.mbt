@@ -19,38 +19,39 @@ fn Engine::alternate(
   dst : Int32,
   exclude? : Array[Mail],
 ) -> Array[Mail] {
-  let n = self.online.length()
-  let adj : Array[Array[(Int32, Mail)]] = Array::makei(n, _ => [])
-  for k, l in self.links {
-    if k != avoid && self.active[k] {
-      adj[l.edge.a].push((l.edge.b, l.left))
-      adj[l.edge.b].push((l.edge.a, l.right))
-    }
-  }
-  // Block internal vertices of the first detour. Its first source is shared.
-  if exclude is Some(route) {
-    for m in route {
-      if m.source != src {
-        adj[m.source].clear()
+  if self.adjacency.is_empty() {
+    self.adjacency = Array::makei(self.online.length(), _ => [])
+    for k, l in self.links {
+      if self.active[k] {
+        self.adjacency[l.edge.a].push((k, l.edge.b, l.left))
+        self.adjacency[l.edge.b].push((k, l.edge.a, l.right))
       }
     }
   }
   let queue = [src]
-  let parent : Array[Mail?] = Array::make(n, None)
+  let parent : Map[Int32, Mail] = Map([])
+  let depths = [0]
   let mut head = 0
   while head < queue.length() {
     let u = queue[head]
+    let depth = depths[head]
     head += 1
-    for arc in adj[u] {
-      let (v, hop) = arc
-      if v == src || parent[v] is Some(_) {
+    if depth >= Int32::min(12, self.cfg.policy.ttl) {
+      continue
+    }
+    if exclude is Some(route) && u != src && route.any(m => m.source == u) {
+      continue
+    }
+    for arc in self.adjacency[u] {
+      let (k, v, hop) = arc
+      if k == avoid || v == src || parent.contains(v) {
         continue
       }
-      parent[v] = Some(hop)
+      parent[v] = hop
       if v == dst {
         let path = []
         let mut cur = dst
-        while parent[cur] is Some(m) {
+        while parent.get(cur) is Some(m) {
           path.push(m)
           if path.length() > Int32::min(12, self.cfg.policy.ttl) {
             return []
@@ -60,10 +61,33 @@ fn Engine::alternate(
         path.rev_in_place()
         return path
       }
+      depths.push(depth + 1)
       queue.push(v)
     }
   }
   []
+}
+
+///|
+/// For each directed edge there is one deterministic primary route and
+/// at most one secondary route excluding that primary. Both expire on cuts.
+fn Engine::detour(
+  self : Engine,
+  k : Int32,
+  src : Int32,
+  dst : Int32,
+  exclude? : Array[Mail],
+) -> Array[Mail] {
+  let cache = if exclude is None { self.routes } else { self.backups }
+  let key = (k, src)
+  match cache.get(key) {
+    Some(path) => path
+    None => {
+      let path = self.alternate(k, src, dst, exclude?)
+      cache[key] = path
+      path
+    }
+  }
 }
 
 ///|
@@ -88,15 +112,7 @@ fn Engine::replicate(self : Engine, k : Int32, m : Mail) -> Unit {
     t - m.last_copy < 2 {
     return
   }
-  let key = (k, m.source)
-  let route = match self.routes.get(key) {
-    Some(existing) => existing
-    None => {
-      let path = self.alternate(k, m.source, dst)
-      self.routes[key] = path
-      path
-    }
-  }
+  let route = self.detour(k, m.source, dst)
   if route.is_empty() {
     self.unroutable += 1
     return
@@ -110,14 +126,7 @@ fn Engine::replicate(self : Engine, k : Int32, m : Mail) -> Unit {
   }
   self.flights.push({ target: m, packet, route, next: 0, due: t + 1, })
   if self.multipath && l.channel.delay > 0 {
-    let backup = match self.backups.get(key) {
-      Some(path) => path
-      None => {
-        let path = self.alternate(k, m.source, dst, exclude=route)
-        self.backups[key] = path
-        path
-      }
-    }
+    let backup = self.detour(k, m.source, dst, exclude=route)
     if !backup.is_empty() {
       self.flights.push({
         target: m,
@@ -135,6 +144,7 @@ fn Engine::replicate(self : Engine, k : Int32, m : Mail) -> Unit {
 /// delivery supersedes an older flight. The receiver still validates the packet.
 fn Engine::forward(self : Engine) -> Unit {
   let t = self.clock
+  let mut remaining = self.relay_budget
   self.flights.retain(fn(f) {
     let packet = f.packet
     if t - packet.sent > Int32::min(12, self.cfg.policy.ttl) {
@@ -149,6 +159,13 @@ fn Engine::forward(self : Engine) -> Unit {
       return true
     }
     if f.next < f.route.length() {
+      if remaining == 0 {
+        self.postponed += 1
+        return true
+      }
+      if remaining > 0 {
+        remaining -= 1
+      }
       let wire = f.route[f.next].wire
       self.hops += 1
       if wire.drop {
@@ -168,4 +185,114 @@ fn Engine::forward(self : Engine) -> Unit {
     f.target.queue.push({ via: true, due: t, original: packet, packet, })
     false
   })
+}
+
+///|
+/// Each active source transmits the same price to every neighbor on every
+/// tick in this mode. Reuse a validated price from a previous tick.
+/// The prefix has already been charged. Cascading may reuse a relayed price,
+/// but must never refresh its origin tick or use a reset stamp.
+fn Engine::offer_cached(
+  self : Engine,
+  k : Int32,
+  m : Mail,
+  branch : Int32,
+  route : Array[Mail],
+) -> Unit {
+  if route.length() < 2 {
+    return
+  }
+  let first = route[0]
+  if !first.validated {
+    return
+  }
+  let stamp = if self.cascade { first.stamp } else { first.direct_stamp }
+  let age = self.clock - stamp
+  let key = (k * 4 + branch, m.source)
+  if stamp <= m.stamp ||
+    stamp <= self.links[k].epoch ||
+    age < 1 ||
+    age + route.length() - 2 > Int32::min(self.cfg.policy.ttl, 12) ||
+    self.launched.get(key).unwrap_or(0) >= stamp {
+    return
+  }
+  let seq = m.sent - (age - 1)
+  if seq <= m.accepted {
+    return
+  }
+  self.launched[key] = stamp
+  self.reused += 1
+  let packet : Packet = {
+    sender: m.source,
+    seq,
+    sent: stamp,
+    value: if self.cascade {
+      first.cached
+    } else {
+      first.direct_price
+    },
+  }
+  self.flights.push({ target: m, packet, route, next: 1, due: self.clock, })
+}
+
+///|
+fn Engine::refresh(self : Engine) -> Unit {
+  if !self.relay || self.relay_budget <= 0 {
+    return
+  }
+  let n = self.links.length()
+  for i in 0..<n {
+    let k = (i + self.clock) % n
+    let l = self.links[k]
+    if !self.active[k] || l.epoch >= self.clock - 1 {
+      continue
+    }
+    for m in [l.left, l.right] {
+      let age = self.clock - m.stamp
+      let trigger = if self.cascade &&
+        l.channel.delay > 0 &&
+        l.channel.good_bad > 0.0 {
+        6
+      } else if l.channel.delay == 0 ||
+        self.links.length() >= 3 * self.online.length() {
+        7
+      } else {
+        5
+      }
+      if age < Int32::min(trigger, self.cfg.policy.ttl) {
+        continue
+      }
+      let dst = if m.source == l.edge.a { l.edge.b } else { l.edge.a }
+      let key = (k, m.source)
+      let route = self.detour(k, m.source, dst)
+      if route.is_empty() {
+        self.unroutable += 1
+        continue
+      }
+      self.offer_cached(k, m, 0, route)
+      if self.multipath {
+        let backup = self.detour(k, m.source, dst, exclude=route)
+        self.offer_cached(k, m, 1, backup)
+        if self.reserve && age >= 9 && !backup.is_empty() {
+          let paths = match self.extra.get(key) {
+            Some(paths) => paths
+            None => {
+              let used = route + backup
+              let third = self.alternate(k, m.source, dst, exclude=used)
+              let paths = if third.is_empty() {
+                []
+              } else {
+                [third, self.alternate(k, m.source, dst, exclude=used + third)]
+              }
+              self.extra[key] = paths
+              paths
+            }
+          }
+          for j, path in paths {
+            self.offer_cached(k, m, 2 + j, path)
+          }
+        }
+      }
+    }
+  }
 }

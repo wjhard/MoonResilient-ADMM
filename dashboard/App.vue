@@ -24,6 +24,7 @@ import {
   CheckCircle2,
   CircleDot,
 } from '@lucide/vue'
+import Scale from './Scale.vue'
 import NetworkMap from './Network.vue'
 import Comparison from './Comparison.vue'
 import {
@@ -35,6 +36,7 @@ import {
   exportRun,
   limitBytes,
   profiles,
+  version,
   historyStats,
 } from './simulation.js'
 import {
@@ -52,6 +54,7 @@ import {
   linkLabel,
 } from './metrics.js'
 
+const scale = ref()
 const notice = ref(''),
   fileInput = ref()
 const icons = [Zap, Server, Factory]
@@ -231,10 +234,20 @@ function download() {
       : '已导出完整结果，含回放参数及逐步数据。'
   })
 }
+function openScale() {
+  playing.value = false
+  scale.value.open()
+}
 function inspectCase(event) {
   const choice = event.target.value
   event.target.value = ''
+  const paired = { n: 100, burst: true, loss: 0.01, seed: 712711009, delay: 4 }
   const presets = {
+    diverse: { ...paired, profile: 4 },
+    budget: { ...paired, profile: 5 },
+    triangles: { ...paired, profile: 6 },
+    reserve: { ...paired, profile: 7 },
+    cascade: { ...paired, profile: 8 },
     mild: { loss: 0.1, delay: 1 },
     severe: { loss: 0.55, delay: 4 },
     burst: { loss: 0.01, burst: true },
@@ -347,7 +360,7 @@ start(defaults, true, 20)
         </select>
       </div>
       <div class="end">
-        <span class="status"><b></b>MoonBit 本地仿真 · 0.4.0</span
+        <span class="status"><b></b>MoonBit 本地仿真 · {{ version }}</span
         ><button aria-label="导出 JSON" @click="download" :disabled="!frame"><Download />导出 JSON</button>
       </div>
     </div>
@@ -387,9 +400,14 @@ start(defaults, true, 20)
         <span
           >{{ scenes[config.scene] }} · {{ config.burst ? '突发丢包' : '独立丢包' }} · ρ
           {{ fmt(frame.rho) }} · α {{ frame.relaxation }} · 心跳 {{ frame.heartbeat }} 步 ·
-          {{ profiles[config.profile] }}</span
+          {{ profiles[config.profile] }}
+          <template v-if="frame.relay_budget >= 0">
+            · 转发上限 {{ frame.relay_budget }} 跳/步 · 报价复用 {{ frame.relay_reused }} · 延后
+            {{ frame.relay_postponed }}</template
+          ></span
         >
         <div>
+          <button @click="openScale"><BarChart3 />规模对照</button>
           <select aria-label="复现实验" @change="inspectCase">
             <option value="" disabled selected>复现实验</option>
             <option value="mild">轻度丢包</option>
@@ -412,6 +430,13 @@ start(defaults, true, 20)
             <optgroup label="百节点加边 · 突发丢包与延迟">
               <option value="delayed">单路中继</option>
               <option value="dual">双路中继</option>
+            </optgroup>
+            <optgroup label="百节点 · 同种子通信预算对照">
+              <option value="diverse">原双路 · 200 条边</option>
+              <option value="budget">限额转发 · 200 条边</option>
+              <option value="triangles">三角链路 · 300 条边</option>
+              <option value="cascade">三角链路级联转发 · 300 条边</option>
+              <option value="reserve">三角链路加备用路径 · 300 条边</option>
             </optgroup>
           </select>
           <input
@@ -650,6 +675,7 @@ start(defaults, true, 20)
         仿真步与物理时间无对应关系。成本偏差须结合平衡误差及各簇缺口解读。发送量含中继逐跳尝试和重试。节省率以相同拓扑下标准
         ADMM 的累计发送量为基准。
       </footer>
+      <Scale ref="scale" />
       <dialog ref="settings">
         <form @submit.prevent="applySettings">
           <header>
@@ -731,13 +757,22 @@ start(defaults, true, 20)
           </p>
           <p v-if="draft.profile > 1 && available">
             {{
-              draft.profile > 2
-                ? '增加与节点数相同的实体链路，图和发送预算均改变。'
-                : '保持单环，采用过松弛更新。'
+              draft.profile >= 6
+                ? '在原单环上增设两组短链路，边数为节点数的三倍。'
+                : draft.profile > 2
+                  ? '增加与节点数相同的实体链路，图和发送预算均改变。'
+                  : '保持单环，采用过松弛更新。'
             }}每步发送，适合对照实验。
           </p>
           <p v-else>推荐方案可能缩短最大静默时间。加速与短链路实验适用于至少 20 节点的虚拟电厂。</p>
-          <p v-if="(draft.burst || draft.profile === 4) && draft.algorithm === 2">
+          <p v-if="draft.profile >= 5 && available && draft.algorithm === 2">
+            每步最多尝试 {{ draft.n * (draft.profile === 5 ? 2 : 1) }} 次转发，含失败与重试。<template
+              v-if="draft.profile === 8"
+              >可复用已核验的中继报价，保留原始时间戳。</template
+            ><template v-else>仅复用已收到的直达报价。</template>
+            <template v-if="draft.profile === 7">缓存落后 9 步时，最多另选两条备用路径。</template>
+          </p>
+          <p v-if="(draft.burst || draft.profile >= 4) && draft.algorithm === 2">
             <label
               >备用中继　<select v-model="draft.relay" aria-label="备用中继">
                 <option :value="true">启用</option>

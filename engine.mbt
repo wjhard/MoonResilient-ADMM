@@ -39,6 +39,9 @@ pub(all) struct Frame {
   relay_expired : Int32
   relay_superseded : Int32
   relay_canceled : Int32
+  relay_postponed : Int32
+  relay_reused : Int32
+  relay_budget : Int32
   sent : Int32
   received : Int32
   lost : Int32
@@ -134,6 +137,9 @@ pub fn Engine::frame(self : Engine) -> Frame {
     relay_expired: self.expired_copies,
     relay_superseded: self.superseded,
     relay_canceled: self.canceled,
+    relay_postponed: self.postponed,
+    relay_reused: self.reused,
+    relay_budget: self.relay_budget,
     relayed,
     sent,
     received,
@@ -170,6 +176,9 @@ pub fn Engine::step(self : Engine) -> Unit raise Invalid {
   s.solve_local(self.active)
   let old = s.pairs.map(p => p.z)
   self.blocked = 0
+  if self.relay_budget >= 0 {
+    self.refresh()
+  }
   if !self.flights.is_empty() {
     self.forward()
   }
@@ -197,7 +206,9 @@ pub fn Engine::step(self : Engine) -> Unit raise Invalid {
         c.algorithm != Standard && !retry,
         policy,
       )
-      self.replicate(k, m)
+      if self.relay_budget < 0 {
+        self.replicate(k, m)
+      }
       if m.deliver(self.clock, c.policy.ttl) {
         self.report(m.source, 0.0 / 0.0)
       }

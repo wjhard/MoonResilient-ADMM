@@ -182,6 +182,10 @@ pub fn open_run(
     2 => @sc.Intensive
     3 => @sc.Shortcuts
     4 => @sc.Diverse
+    5 => @sc.Budgeted
+    6 => @sc.Triangles
+    7 => @sc.Reserve
+    8 => @sc.Cascade
     _ => return None
   }
   let plan = s.plan(

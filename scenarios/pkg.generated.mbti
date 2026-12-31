@@ -35,7 +35,10 @@ pub(all) struct Plan {
   scene : Scene
   config : @moonresilient-admm.Config
   relaxation : Double
+  cascade : Bool
+  reserve : Bool
   multipath : Bool
+  relay_budget : Int32?
 }
 pub fn Plan::start(Self, relay? : Bool, rejoin? : Bool) -> @moonresilient-admm.Engine raise @moonresilient-admm.Invalid
 
@@ -46,6 +49,10 @@ pub(all) enum Profile {
   Intensive
   Shortcuts
   Diverse
+  Budgeted
+  Triangles
+  Reserve
+  Cascade
 }
 
 #derive(@json.ToJson)

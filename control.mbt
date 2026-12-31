@@ -63,6 +63,14 @@ pub struct Engine {
   priv relay : Bool
   priv rejoin : Bool
   priv multipath : Bool
+  priv cascade : Bool
+  priv reserve : Bool
+  priv extra : Map[(Int32, Int32), Array[Array[Mail]]]
+  priv relay_budget : Int32
+  priv mut postponed : Int32
+  priv mut reused : Int32
+  priv mut adjacency : Array[Array[(Int32, Int32, Mail)]]
+  priv launched : Map[(Int32, Int32), Int32]
   priv backups : Map[(Int32, Int32), Array[Mail]]
   priv relaxation : Double
   priv mut connected : Bool
@@ -104,6 +112,9 @@ pub fn create(
   relay~ : Bool = true,
   rejoin? : Bool,
   multipath~ : Bool = false,
+  relay_budget? : Int32,
+  reserve~ : Bool = false,
+  cascade~ : Bool = false,
   relaxation~ : Double = 1.0,
 ) -> Engine raise Invalid {
   let c = match config {
@@ -112,6 +123,17 @@ pub fn create(
   }
   if !relaxation.is_finite() || relaxation <= 0.0 || relaxation >= 2.0 {
     raise Input("relaxation outside (0, 2)")
+  }
+  if (reserve || cascade) && (!multipath || relay_budget is None) {
+    raise Input(
+      "reserve and cascade routes need a budget and multipath forwarding",
+    )
+  }
+  if relay_budget is Some(b) &&
+    (b < 0 || c.policy.heartbeat != 1 || c.algorithm != Adaptive) {
+    raise Input(
+      "budgeted forwarding needs adaptive one-tick transmissions and a nonnegative cap",
+    )
   }
   let p = c.policy
   c.channel.validate()
@@ -157,7 +179,15 @@ pub fn create(
     relay,
     rejoin: rejoin.unwrap_or(relay),
     multipath,
+    relay_budget: relay_budget.unwrap_or(-1),
+    adjacency: [],
+    postponed: 0,
+    reused: 0,
+    launched: Map([]),
     backups: Map([]),
+    reserve,
+    cascade,
+    extra: Map([]),
     relaxation,
     connected: labels.all(i => i == 0),
     routes: Map([]),
@@ -329,7 +359,14 @@ fn Engine::sense(self : Engine) -> Unit raise Invalid {
     let timeout = c.algorithm == Adaptive &&
       up &&
       (
-        l.silent >= 16 ||
+        (
+          l.silent >= 16 &&
+          (
+            self.relay_budget < 0 ||
+            t - l.left.stamp > c.policy.ttl ||
+            t - l.right.stamp > c.policy.ttl
+          )
+        ) ||
         t - l.left.stamp > Int32::max(48, c.policy.ttl + c.policy.heartbeat) ||
         t - l.right.stamp > Int32::max(48, c.policy.ttl + c.policy.heartbeat)
       )
@@ -443,6 +480,9 @@ fn Engine::sense(self : Engine) -> Unit raise Invalid {
       self.flights.clear()
       self.routes.clear()
       self.backups.clear()
+      self.extra.clear()
+      self.adjacency.clear()
+      self.launched.clear()
       let flagged = Array::make(self.labels.length(), false)
       for id in touched {
         flagged[id] = true

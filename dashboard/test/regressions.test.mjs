@@ -92,7 +92,7 @@ test('legacy replacement, modern composition and restoration stay reproducible',
 })
 
 test('100-node comparison uses the selected graph for both controllers', () => {
-  for (const profile of [1, 2, 3, 4]) {
+  for (const profile of [1, 2, 3, 4, 5, 6, 7, 8]) {
     const r = sim.createRun({
       ...defaults,
       n: 100,
@@ -103,7 +103,8 @@ test('100-node comparison uses the selected graph for both controllers', () => {
       seed: 554331009,
     })
     const f = advance(r, 20)
-    assert.equal(f.edges.length, profile < 3 ? 100 : 200)
+    assert.equal(f.edges.length, profile < 3 ? 100 : profile < 6 ? 200 : 300)
+    assert.equal(f.relay_budget, profile < 5 ? -1 : profile === 5 ? 200 : 100)
     assert.equal(f.edges.length, f.standard.edges.length)
     assert.equal(f.relaxation, profile === 2 ? 1.3 : 1)
     assert.equal(f.relative_saving, 1 - f.sent / f.standard.sent)
@@ -119,4 +120,11 @@ test('sustained windows distinguish first success from a later dropout', () => {
   assert.equal(stats.stable.step, 30)
   assert.equal(stats.streak, 2)
   assert.equal(stats.drops, 1)
+})
+
+test('0.4 replay accepts only profiles present in that engine', () => {
+  const r = run(6)
+  const old = { ...sim.recipe(r), version: '0.4.0' }
+  assert.deepEqual(sim.replay(old).frames, r.frames)
+  assert.throws(() => sim.replay({ ...old, config: { ...old.config, n: 100, profile: 7 } }))
 })

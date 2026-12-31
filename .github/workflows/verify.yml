@@ -5,7 +5,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
         with:
@@ -23,6 +23,8 @@ jobs:
       - run: node scripts/paired.mjs --check
       - run: node scripts/resilience.mjs --check
       - run: node scripts/scale.mjs --check
+      - run: node scripts/budget.mjs --check
+      - run: node scripts/tails.mjs --check
       - working-directory: dashboard
         run: |
           npm ci

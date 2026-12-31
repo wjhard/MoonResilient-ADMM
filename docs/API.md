@@ -1,4 +1,4 @@
-# Library reference · 0.4.0
+# Library reference · 0.5.0
 
 The root package is `wjhard/moonresilient-admm`. Use an explicit `@mr` alias. [Generated signatures](../pkg.generated.mbti) reflect the installed compiler. The library has no browser, Node, MATLAB or Python dependency.
 
@@ -8,7 +8,7 @@ Create a parent directory containing the library in `MoonResilient` and your mod
 
 ```text
 name = "example/probe"
-import { "wjhard/moonresilient-admm@0.4.0" }
+import { "wjhard/moonresilient-admm@0.5.0" }
 ```
 
 In `consumer/moon.pkg` declare the root package. For numerical verification also import `"wjhard/moonresilient-admm/verification" @verify`.
@@ -90,6 +90,21 @@ Import the scenarios package as `@sc` to use the workbench settings. With `let s
 - `relay` controls forwarding. `rejoin` controls the temporary full rate after a burst timeout and defaults to the value of relay. Explicit `multipath=true` permits replication on independent-loss channels and a second internally disjoint detour under delay. The two routes carry the original sequence and creation tick. A cut clears both route caches.
 - `relay_unroutable` counts eligible attempts without any feasible detour. The in-flight counters `relay_expired`, `relay_superseded` and `relay_canceled` describe expiry, arrival of an equal or newer price and removal after topology changes. They exclude later mailbox rejections.
 - `adjust_link` changes loss and/or delay without resetting other fields or enabling a disabled link. `configure` still replaces the entire channel. Capacity checks use compensated sums and a rounding allowance of two binary64 machine epsilons times the larger absolute total at the relevant bound.
+
+## 0.5 bounded forwarding
+
+The plant profiles below require at least 20 nodes on the original ring. For `n` nodes the additional offsets are `s=floor(sqrt(n))` and optionally `s+1`. The limit applies to actual forwarding attempts per tick in Adaptive mode. A Standard or Event plan keeps the selected graph but does not use the relay budget.
+
+| Profile | Offsets | Edges | Limit | Forwarding |
+|---|---|---:|---:|---|
+| Budgeted | 1, s | 2n | 2n | two alternate paths using direct receipts |
+| Triangles | 1, s, s+1 | 3n | n | two paths using direct receipts |
+| Reserve | 1, s, s+1 | 3n | n | up to two additional paths when cache age reaches nine |
+| Cascade | 1, s, s+1 | 3n | n | allow a previously validated relay receipt at an intermediate node |
+
+Use `let p = try! s.plan(0, @mr.defaults(), @sc.Cascade)` and `let e = try! p.start()`. The optional `create` argument `relay_budget` accepts a nonnegative integer with Adaptive and heartbeat 1. Omission preserves the earlier policy. Zero selects the bounded controller and disables new forwarding. `reserve=true` and `cascade=true` each require an explicit budget and `multipath=true`. Plans use these flags separately. Pattern matches on Profile need to cover the four new variants.
+
+`Frame.relay_budget` is the per-tick cap or −1 for no cap. `relay_reused` counts flights launched from an existing quote. `relay_postponed` counts pending attempts deferred for lack of budget, including repeat deferrals. A forwarded hop is charged even when lost. Direct messages are counted separately within total `sent`. Quotations forwarded through a cache retain their original creation tick. The simulator has shared access to cache age and membership. See [experiment details](RESULTS_050.md) for the cost of this assumption.
 
 ## Failure handling
 

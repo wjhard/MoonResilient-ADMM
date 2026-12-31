@@ -1,10 +1,16 @@
 # MoonResilient-ADMM
 
-**Resilient distributed optimization and adaptive coordination for MoonBit** · 0.4.0 · [中文](README_CN.md)
+**Resilient distributed optimization and adaptive coordination for MoonBit** · 0.5.0 · [中文](README_CN.md)
 
 MoonResilient-ADMM simulates distributed price consensus, measures unsatisfied demand inside each island and tracks recovery after links return. It targets a single continuous resource with separable, strictly convex quadratic costs, node bounds and a balance constraint.
 
 ![Vue workbench running the MoonBit plant model](docs/screens/vpp.png)
+
+## 0.5.0 forwarding budgets and sustained convergence
+
+In 100 paired plant simulations with burst loss and up to four ticks of delay, bounded forwarding on the same 200 edges reduced mean sends by 20.61%. At tick 600, 81 trials passed versus 59 for the original dual-route policy. With 300 edges, Cascade passed 99 trials, including 95 that passed every one of the final 30 ticks. It used 0.04% more sends on average than the original 200-edge policy. These seeds differ from the 0.4 batch.
+
+The offline workbench runs six policies at 100, 500 and 1,000 nodes. At 1,000 nodes Cascade passed 13/16 deadlines and sustained the last 30 ticks in 6/16 trials. The [experiment notes](docs/RESULTS_050.md) separate the [simulation data](results/v050/summary.csv) from local Wi-Fi gateway echoes and the [two-host UDP kit](docs/UDP.md). Run `node scripts/budget.mjs --check` and `node scripts/tails.mjs --check` for reproduction.
 
 ## 0.4.0 experiments
 

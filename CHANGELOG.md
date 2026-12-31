@@ -1,5 +1,11 @@
 # Change log
 
+## 0.5.0 · development
+
+- Add explicit Budgeted, Triangles, Reserve and Cascade plant profiles. Count attempted hops, reused quotes and deferrals. Preserve the default controller. Exhaustive matches on the public Profile enum must handle four additional variants.
+- Compare six policies in the offline worker, including 500 and 1,000 nodes. Export CSV and accept 0.4 replay commands. [Experiments and failure analysis](docs/RESULTS_050.md) include the original deadlines.
+- Add a bounded RTT estimator to the two-process UDP kit, a paired report checker and optional Windows Wi-Fi route and gateway measurements. The gateway traces do not measure two-host UDP performance.
+
 ## 0.4.0 · development
 
 - Tune the built-in scenarios and add explicit plant experiments for ring acceleration, extra links and two detours. [Scale trials](docs/RESULTS_040.md) include every unmet deadline.

@@ -97,7 +97,7 @@ with sync_playwright() as p:
     click('实验参数')
     page.get_by_label('节点数').fill('10')
     page.get_by_label('迭代上限').fill('8')
-    page.get_by_label('随机种子').fill('91')
+    page.get_by_role('dialog').get_by_label('随机种子').fill('91')
     page.get_by_label('事件阈值').fill('0.4')
     click('应用并运行')
     expect(page.locator('.step')).to_contain_text('已结束')
@@ -159,17 +159,35 @@ with sync_playwright() as p:
             'buffer':json.dumps({'config':legacy}).encode()})
         expect(page.locator('.state')).to_have_text('KKT 超限')
         assert not current()['frames'][-1]['verified']
-        for preset in ('factoryOld','factory','ringBurst','fastBurst','meshBurst','delayed','dual'):
+        for preset in ('factoryOld','factory','ringBurst','fastBurst','meshBurst','delayed','dual','diverse','budget','triangles','reserve','cascade'):
             page.get_by_label('复现实验').select_option(preset)
             with page.expect_download() as info:
                 click('保存回放')
             cmd=json.loads(info.value.path().read_text(encoding='utf8'))
-            assert cmd['schema']==1 and cmd['version']=='0.4.0'
-            assert cmd['effective']['edges']==(99 if preset.startswith('factory') else 200 if preset in ('meshBurst','delayed','dual') else 100)
+            assert cmd['schema']==1 and cmd['version']=='0.5.0'
+            assert cmd['effective']['edges']==(99 if preset.startswith('factory') else 300 if preset in ('triangles','reserve','cascade') else 200 if preset in ('meshBurst','delayed','dual','diverse','budget') else 100)
             if preset in ('factory','meshBurst','dual'):
                 expect(page.locator('.state')).to_have_text('联合通过')
             if preset in ('factoryOld','ringBurst','delayed'):
                 expect(page.locator('.state')).not_to_have_text('联合通过')
+        click('规模对照')
+        click('运行对照')
+        click('停止计算')
+        expect(page.get_by_role('button', name='运行对照')).to_be_enabled()
+        click('运行对照')
+        expect(page.locator('.scale tbody tr')).to_have_count(6, timeout=120000)
+        with page.expect_download() as result:
+            click('导出 CSV')
+        lines=(ROOT.parent/'results/v050/trials.csv').read_text(encoding='utf8').splitlines()
+        expected=[lines[0]]+[r for r in lines if r.startswith('1000,combo,791901009,') and r.split(',')[4]=='600']
+        actual=result.value.path().read_text(encoding='utf8').splitlines()
+        assert len(expected)==7 and actual==expected,actual
+        if '--screens' in sys.argv:
+            page.screenshot(path=ROOT.parent/'docs/screens/scale.png',animations='disabled')
+        page.set_viewport_size({'width':390,'height':844})
+        assert page.locator('.scale').evaluate('(d)=>d.scrollWidth<=d.clientWidth')
+        click('关闭规模对照')
+        print('Offline 1,000-node runs match the six command-line trials')
         print('Offline build, all presets, replay, invalid import rollback and text report passed')
     browser.close()
     assert not errors,errors

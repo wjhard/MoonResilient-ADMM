@@ -8,6 +8,14 @@ pub fn links(Int32) -> String
 
 pub fn offer(Int32) -> String
 
+pub fn retry_init() -> Unit
+
+pub fn retry_sample(Double) -> Unit
+
+pub fn retry_timeout() -> Unit
+
+pub fn retry_wait() -> Int32
+
 pub fn start_peer(Int32) -> Unit
 
 pub fn udp_init(Int32) -> Unit

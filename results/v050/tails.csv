@@ -1,0 +1,16 @@
+n,channel,seed,method,deadline,reason,blocked,resyncs,extra_ticks,extra_valid,extra_stale,extra_sent,extra_resyncs,final_streak,final_reason
+100,combo,712853551,cascade,600,stale,1,0,120,118,0,82071,0,118,pass
+500,combo,791940604,cascade,600,stale,1,0,120,113,3,411158,0,28,pass
+500,combo,791972280,cascade,600,streak,0,0,120,115,2,412012,0,93,pass
+1000,combo,791908928,cascade,600,streak,0,0,120,105,6,823401,0,26,pass
+1000,combo,791964361,cascade,600,streak,0,0,120,106,5,822528,0,12,pass
+1000,combo,792003956,cascade,600,streak,0,0,120,109,4,822559,0,35,pass
+500,combo,950383956,cascade,1200,streak,0,0,120,116,1,411211,0,0,streak
+1000,combo,950296847,cascade,1200,stale,1,0,120,114,2,822007,0,97,pass
+1000,combo,950304766,cascade,1200,stale,1,0,120,106,6,824826,0,0,streak
+1000,combo,950383956,cascade,1200,streak,0,0,120,116,1,821594,0,114,pass
+100,combo,1029597713,cascade,900,numeric,0,2,120,107,5,82515,0,36,pass
+500,combo,1029526442,cascade,900,stale,1,0,120,104,8,411551,0,4,pass
+500,combo,1029581875,cascade,900,numeric,0,2,120,42,2,412129,0,42,pass
+1000,combo,1029478928,cascade,900,stale,1,0,120,98,8,823051,0,22,pass
+1000,combo,1029502685,cascade,900,streak,0,0,120,113,3,822460,0,30,pass

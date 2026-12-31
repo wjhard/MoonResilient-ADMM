@@ -1,9 +1,19 @@
 import { openRun, readRun, editRun } from './engine.js'
 import { defaults, scenes, algorithms, units } from './metrics.js'
 
-export const version = '0.4.0'
+export const version = '0.5.0'
 export const limitBytes = 128 * 1024 * 1024
-export const profiles = ['0.3 兼容', '场景推荐', '单环加速', '增设短链路', '短链路双路中继']
+export const profiles = [
+  '0.3 兼容',
+  '场景推荐',
+  '单环加速',
+  '增设短链路',
+  '短链路双路中继',
+  '限额转发',
+  '三角链路',
+  '三角链路加备用路径',
+  '三角链路级联转发',
+]
 const check = (value, msg) => {
   if (!value) throw Error(msg)
 }
@@ -26,7 +36,7 @@ function validate(c) {
     '实验参数超出允许范围',
   )
   check(
-    int(c.profile, 0, 4) && typeof c.stack === 'boolean' && typeof c.rejoin === 'boolean',
+    int(c.profile, 0, profiles.length - 1) && typeof c.stack === 'boolean' && typeof c.rejoin === 'boolean',
     '选参方案或故障设置无效',
   )
   check(c.profile < 2 || (c.scene === 0 && c.n >= 20), '加速或增设短链路仅用于至少 20 节点的虚拟电厂')
@@ -143,7 +153,11 @@ export function exportRun(run, limit = limitBytes) {
 export function replay(data) {
   check(data && typeof data === 'object', '回放文件无效')
   if ('schema' in data) {
-    check(data.schema === 1 && data.version === version, '回放格式或引擎版本不兼容')
+    check(
+      data.schema === 1 &&
+        (data.version === version || (data.version === '0.4.0' && int(data.config?.profile, 0, 4))),
+      '回放格式或引擎版本不兼容',
+    )
     check(
       ['profile', 'relay', 'stack', 'rejoin'].every((k) => data.config?.[k] !== undefined),
       '回放配置不完整',
@@ -220,6 +234,16 @@ export function report(run) {
   return [
     'MoonResilient-ADMM · ' + version + '　仿真实验报告',
     '选参 ' + profiles[c.profile] + '　边数 ' + f.edges.length + '　松弛系数 ' + f.relaxation,
+    ...(f.relay_budget >= 0
+      ? [
+          '每步转发上限 ' +
+            f.relay_budget +
+            '　复用报价 ' +
+            f.relay_reused +
+            '　延后尝试 ' +
+            f.relay_postponed,
+        ]
+      : []),
     '联合验收 ' + (f.verified ? '通过' : '未通过') + '　全局协同、引擎收敛且独立 KKT ≤ 0.001',
     '最大节点分配偏差 ' + f.max_node_error + ' ' + units[c.scene],
     '首次联合通过 ' + when(first) + '　首次连续 30 步通过 ' + when(stable),
