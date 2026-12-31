@@ -1,4 +1,4 @@
-# Library reference · 0.5.0
+# Library reference · 0.5.1
 
 The root package is `wjhard/moonresilient-admm`. Use an explicit `@mr` alias. [Generated signatures](../pkg.generated.mbti) reflect the installed compiler. The library has no browser, Node, MATLAB or Python dependency.
 
@@ -8,7 +8,7 @@ Create a parent directory containing the library in `MoonResilient` and your mod
 
 ```text
 name = "example/probe"
-import { "wjhard/moonresilient-admm@0.5.0" }
+import { "wjhard/moonresilient-admm@0.5.1" }
 ```
 
 In `consumer/moon.pkg` declare the root package. For numerical verification also import `"wjhard/moonresilient-admm/verification" @verify`.
@@ -90,6 +90,12 @@ Import the scenarios package as `@sc` to use the workbench settings. With `let s
 - `relay` controls forwarding. `rejoin` controls the temporary full rate after a burst timeout and defaults to the value of relay. Explicit `multipath=true` permits replication on independent-loss channels and a second internally disjoint detour under delay. The two routes carry the original sequence and creation tick. A cut clears both route caches.
 - `relay_unroutable` counts eligible attempts without any feasible detour. The in-flight counters `relay_expired`, `relay_superseded` and `relay_canceled` describe expiry, arrival of an equal or newer price and removal after topology changes. They exclude later mailbox rejections.
 - `adjust_link` changes loss and/or delay without resetting other fields or enabling a disabled link. `configure` still replaces the entire channel. Capacity checks use compensated sums and a rounding allowance of two binary64 machine epsilons times the larger absolute total at the relevant bound.
+
+## 0.5.1 forwarding age
+
+Use `@sc.Economy` on the plant ring to keep the Budgeted graph and ρ. It selects Adaptive cascading when the requested algorithm is Adaptive, with a global cap of floor(n/2) hops per tick and a forwarding trigger at cache age min(8, ttl). It does not alter the message lifetime. Pattern matches need an Economy case. If constructing Plan records explicitly, provide the optional-valued field `relay_after` or use Scene::plan.
+
+For custom graphs `create(..., relay_budget=50, multipath=true, cascade=true, relay_after=8)` requires an Adaptive config with heartbeat 1. The trigger must be between 1 and min(ttl, 12). Omit it for the automatic age threshold. An explicit threshold requires a budget.
 
 ## 0.5 bounded forwarding
 

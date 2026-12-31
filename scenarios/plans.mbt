@@ -11,6 +11,7 @@ pub(all) enum Profile {
   Triangles
   Reserve
   Cascade
+  Economy
 }
 
 ///|
@@ -22,6 +23,7 @@ pub(all) struct Plan {
   reserve : Bool
   multipath : Bool
   relay_budget : Int32?
+  relay_after : Int32?
 }
 
 ///|
@@ -43,6 +45,7 @@ pub fn Scene::plan(
       cascade: false,
       reserve: false,
       multipath: false,
+      relay_after: None,
       relay_budget: None,
     }
   }
@@ -65,7 +68,8 @@ pub fn Scene::plan(
         edges.push({ a: i, b: (i + stride + 1) % n, })
       }
     }
-    let bounded = profile == Budgeted || dense
+    let low_budget = profile == Economy
+    let bounded = low_budget || profile == Budgeted || dense
     let gain = if dense { 0.13 } else { 0.24 }
     let floor = if dense { 2.0 } else { 3.0 }
     let rho = if bounded {
@@ -74,12 +78,18 @@ pub fn Scene::plan(
       3.0
     }
     let cap = if bounded && config.algorithm == @mr.Adaptive {
-      Some(if dense { n } else { 2 * n })
+      Some(if low_budget { n / 2 } else if dense { n } else { 2 * n })
     } else {
       None
     }
     return {
-      cascade: profile == Cascade && config.algorithm == @mr.Adaptive,
+      relay_after: if low_budget && cap is Some(_) {
+        Some(Int32::min(8, policy.ttl))
+      } else {
+        None
+      },
+      cascade: (low_budget || profile == Cascade) &&
+      config.algorithm == @mr.Adaptive,
       reserve: profile == Reserve && config.algorithm == @mr.Adaptive,
       multipath: profile != Shortcuts,
       relay_budget: cap,
@@ -96,6 +106,7 @@ pub fn Scene::plan(
     cascade: false,
     reserve: false,
     multipath: false,
+    relay_after: None,
     relay_budget: None,
     config: { ..config, policy, rho: gain * n.to_double(), },
     relaxation: if config.algorithm == @mr.Adaptive {
@@ -122,6 +133,7 @@ pub fn Plan::start(
     reserve=self.reserve,
     multipath=self.multipath,
     relay_budget?=self.relay_budget,
+    relay_after?=self.relay_after,
     relay~,
     rejoin=rejoin.unwrap_or(relay),
   )

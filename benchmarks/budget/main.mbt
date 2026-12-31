@@ -7,6 +7,33 @@ pub fn trial(
   strategy : String,
   ticks : Int32,
 ) -> String {
+  evaluate(n, signal, seed, strategy, ticks)
+}
+
+///|
+/// Replay the archived 100-node experiment under a specified per-tick cap.
+/// The graph, rho, heartbeat and deadline stay fixed across the sweep.
+#export_name("studyCap")
+pub fn study_cap(
+  seed : Int32,
+  cap : Int32,
+  cascade : Bool,
+  age : Int32,
+) -> String {
+  evaluate(100, "combo", seed, "budget", 600, cap~, cascade~, age~)
+}
+
+///|
+fn evaluate(
+  n : Int32,
+  signal : String,
+  seed : Int32,
+  strategy : String,
+  ticks : Int32,
+  cap? : Int32,
+  cascade~ : Bool = false,
+  age~ : Int32 = 0,
+) -> String {
   let plant = try! @sc.plant(n)
   let channel = match signal {
     "clean" => @mr.clean()
@@ -19,6 +46,8 @@ pub fn trial(
     _ => abort("unknown channel")
   }
   let profile = match strategy {
+    "economy" => @sc.Economy
+    "shortcuts" => @sc.Shortcuts
     "diverse" => @sc.Diverse
     "budget" => @sc.Budgeted
     "cascade" => @sc.Cascade
@@ -37,6 +66,20 @@ pub fn trial(
     },
   }
   let plan = try! plant.plan(0, config, profile)
+  let plan = match cap {
+    Some(limit) =>
+      {
+        ..plan,
+        relay_budget: Some(limit),
+        cascade,
+        relay_after: if age > 0 {
+          Some(age)
+        } else {
+          None
+        },
+      }
+    None => plan
+  }
   let budget = plan.relay_budget.unwrap_or(-1)
   let e = try! plan.start()
   let sol = try! @v.solve(plant.nodes)

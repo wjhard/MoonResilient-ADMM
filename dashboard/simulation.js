@@ -1,7 +1,7 @@
 import { openRun, readRun, editRun } from './engine.js'
 import { defaults, scenes, algorithms, units } from './metrics.js'
 
-export const version = '0.5.0'
+export const version = '0.5.1'
 export const limitBytes = 128 * 1024 * 1024
 export const profiles = [
   '0.3 兼容',
@@ -13,6 +13,7 @@ export const profiles = [
   '三角链路',
   '三角链路加备用路径',
   '三角链路级联转发',
+  '低预算级联',
 ]
 const check = (value, msg) => {
   if (!value) throw Error(msg)
@@ -155,7 +156,9 @@ export function replay(data) {
   if ('schema' in data) {
     check(
       data.schema === 1 &&
-        (data.version === version || (data.version === '0.4.0' && int(data.config?.profile, 0, 4))),
+        (data.version === version ||
+          (data.version === '0.5.0' && int(data.config?.profile, 0, 8)) ||
+          (data.version === '0.4.0' && int(data.config?.profile, 0, 4))),
       '回放格式或引擎版本不兼容',
     )
     check(
@@ -272,7 +275,7 @@ export function report(run) {
     '相对本策略有效边双向全发节省 ' + (100 * f.saving).toFixed(2) + '%',
     '突发重连加速 ' + (c.rejoin && c.burst && c.algorithm === 2 ? '启用' : '关闭'),
     '备用中继 ' +
-      (c.relay && (c.burst || c.profile === 4) && c.algorithm === 2 ? '启用' : '未启用') +
+      (c.relay && (c.burst || c.profile >= 4) && c.algorithm === 2 ? '启用' : '未启用') +
       '　中继逐跳发送 ' +
       f.relay_hops +
       '　中继丢失 ' +

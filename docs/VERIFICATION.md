@@ -1,6 +1,8 @@
-# Verification record · 0.5.0
+# Verification record · 0.5.1
 
-Run `node scripts/check.mjs` for the four backends, examples, fixtures, TCP and UDP tests, and the packaged consumer. From a full checkout use `node scripts/paired.mjs --check` for the archive and `node scripts/resilience.mjs --check` for the [0.3.0 data](RESULTS_030.md). Run `node scripts/scale.mjs --check` for the [4,152 scale records](RESULTS_040.md). Run `node scripts/budget.mjs --check` for [4,050 trials](RESULTS_050.md) and `node scripts/tails.mjs --check` for the separate 120-tick follow-ups. The kit tests include synthetic report and trace fixtures. In dashboard run `npm ci`, `npm test`, `npm run offline` and `python test/browser.py`.
+Run `node scripts/replication.mjs --check` for the [1,800 additional comparisons](RESULTS_051.md). Run `node scripts/check.mjs` for the four backends, examples, fixtures, TCP and UDP tests, and the packaged consumer. From a full checkout use `node scripts/paired.mjs --check` for the archive and `node scripts/resilience.mjs --check` for the [0.3.0 data](RESULTS_030.md). Run `node scripts/scale.mjs --check` for the [4,152 scale records](RESULTS_040.md). Run `node scripts/budget.mjs --check` for [4,050 trials](RESULTS_050.md) and `node scripts/tails.mjs --check` for the separate 120-tick follow-ups. The kit tests include synthetic report and trace fixtures. In dashboard run `npm ci`, `npm test`, `npm run offline` and `python test/browser.py`.
+
+CI runs the budget check as four matrix jobs. Each invocation of `node scripts/budget.mjs --check --shard=0` through `--shard=3` takes complete groups, assigned by estimated node-ticks. It compares freshly computed rows and summaries at their original file positions. A single shard does not validate the other groups. The unsharded command checks the full archive. All shards require `--check`.
 
 ## Archived 0.2.0 record
 

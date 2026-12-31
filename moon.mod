@@ -1,6 +1,6 @@
 name = "wjhard/moonresilient-admm"
 
-version = "0.5.0"
+version = "0.5.1"
 
 readme = "MOONCAKES.md"
 

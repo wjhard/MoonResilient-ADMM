@@ -2,6 +2,10 @@
 
 Native MoonBit simulation of distributed resource allocation on sparse graphs with delay, loss, partition and recovery. Each node owns its quadratic cost, bounds and demand share. The optimization problem has one scalar resource balance.
 
+## Communication budgets in 0.5.1
+
+Economy uses a degree-four graph with 2n undirected edges for n nodes, sends on every active directed edge and caps total forwarding at floor(n/2) per tick. With 100 nodes that is at most 450 send attempts per tick. This experimental profile reduces traffic at the cost of shorter runs of consecutive successful checks. Use Cascade when additional links and a larger send budget are available.
+
 ## Plans in 0.5
 
 The scenarios package offers Legacy and Balanced settings for the built-in models. For the plant ring, Intensive uses relaxed pair updates and sends every tick. Shortcuts and Diverse require extra physical connections. Each option has a different communication cost. The engine stop flag checks residuals, balance and cache freshness. Use the verification package separately for an independent KKT check.

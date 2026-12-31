@@ -1,5 +1,11 @@
 # Change log
 
+## 0.5.1 · development
+
+- Add optional forwarding age and the Economy plant profile. Existing plan constructors use automatic thresholds unless explicitly overridden. Code constructing Plan records or matching Profile variants needs the new field or case.
+- [Recheck the archived controls](docs/RESULTS_051.md) and compare forwarding limits on the original 100 seeds. Keep the separate 100-seed low-budget comparison.
+- Fix the relay label in independent-loss reports, keep 0.5.0 replay support and add same-seed workbench presets.
+
 ## 0.5.0 · development
 
 - Add explicit Budgeted, Triangles, Reserve and Cascade plant profiles. Count attempted hops, reused quotes and deferrals. Preserve the default controller. Exhaustive matches on the public Profile enum must handle four additional variants.

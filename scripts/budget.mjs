@@ -29,13 +29,39 @@ if (!isMainThread) {
   parentPort.postMessage(output)
 } else {
   process.chdir(fileURLToPath(new URL('../', import.meta.url)))
-  const check = process.argv.includes('--check')
+  const args = process.argv.slice(2)
+  const check = args.includes('--check')
+  const option = args.find((s) => s.startsWith('--shard='))
+  assert(
+    args.every((s) => s === '--check' || (check && /^--shard=[0-3]$/.test(s))) &&
+      args.length === new Set(args).size &&
+      args.length <= 2,
+    'Use --check [--shard=0..3] or no arguments',
+  )
+  // Keep each entire summary group in one shard. Every checked row is newly computed.
+  const shard = option ? Number(option.slice(-1)) : null
+  const cost = new Map()
+  const keys = jobs.map(([n, channel, , method, ticks]) => {
+    const k = [n, channel, ticks, method].join(',')
+    cost.set(k, (cost.get(k) ?? 0) + n * ticks)
+    return k
+  })
+  const totals = [0, 0, 0, 0]
+  const owners = new Map()
+  for (const [k, work] of [...cost].sort((a, b) => b[1] - a[1])) {
+    const id = totals.indexOf(Math.min(...totals))
+    owners.set(k, id)
+    totals[id] += work
+  }
+  const selected = (k) => shard === null || owners.get(k) === shard
+  const groupKeys = [...cost.keys()]
   execFileSync('moon', ['build', 'benchmarks/budget', '--target', 'js', '--release'], { stdio: 'inherit' })
   copyFileSync('_build/js/release/build/benchmarks/budget/budget.js', '_build/budget-run.mjs')
   const count = Math.min(6, Math.max(1, availableParallelism() - 1))
   const slots = Array.from({ length: count }, () => [])
   const load = slots.map(() => 0)
   jobs.forEach(([n, , , , ticks], i) => {
+    if (!selected(keys[i])) return
     const slot = load.indexOf(Math.min(...load))
     slots[slot].push(i)
     load[slot] += n * ticks
@@ -56,7 +82,11 @@ if (!isMainThread) {
   )
   const groups = new Map()
   const names = header.split(',')
+  const actual = []
   for (const [i, line] of lines.entries()) {
+    if (!selected(keys[i])) continue
+    assert.equal(typeof line, 'string')
+    actual.push(line)
     const cols = line.split(',')
     assert.equal(cols.length, names.length)
     const r = Object.fromEntries(names.map((key, k) => [key, cols[k]]))
@@ -112,19 +142,25 @@ if (!isMainThread) {
   const output = 'results/v050/'
   if (!check) mkdirSync(output, { recursive: true })
   for (const [name, rows] of [
-    ['trials', [header, ...lines]],
+    ['trials', [header, ...actual]],
     ['summary', summary],
   ]) {
     const file = output + name + '.csv'
     if (check) {
       const old = readFileSync(file, 'utf8').trimEnd().split(/\r?\n/)
-      assert.equal(old.length, rows.length, file)
-      rows.forEach((row, i) => assert.equal(row, old[i], file + ' line ' + (i + 1)))
+      const expectedKeys = name === 'trials' ? keys : groupKeys
+      assert.equal(old.length, expectedKeys.length + 1, file)
+      let next = 0
+      for (const [i, expected] of old.entries()) {
+        if (i === 0 || selected(expectedKeys[i - 1]))
+          assert.equal(rows[next++], expected, file + ' line ' + (i + 1))
+      }
+      assert.equal(next, rows.length, file)
     } else writeFileSync(file, rows.join('\n') + '\n')
   }
   console.log(
     (check ? 'Verified ' : 'Recorded ') +
-      lines.length +
+      actual.length +
       ' trials and ' +
       groups.size +
       ' groups, including failures',

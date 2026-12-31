@@ -66,6 +66,7 @@ pub struct Engine {
   priv cascade : Bool
   priv reserve : Bool
   priv extra : Map[(Int32, Int32), Array[Array[Mail]]]
+  priv relay_after : Int32?
   priv relay_budget : Int32
   priv mut postponed : Int32
   priv mut reused : Int32
@@ -113,6 +114,7 @@ pub fn create(
   rejoin? : Bool,
   multipath~ : Bool = false,
   relay_budget? : Int32,
+  relay_after? : Int32,
   reserve~ : Bool = false,
   cascade~ : Bool = false,
   relaxation~ : Double = 1.0,
@@ -123,6 +125,12 @@ pub fn create(
   }
   if !relaxation.is_finite() || relaxation <= 0.0 || relaxation >= 2.0 {
     raise Input("relaxation outside (0, 2)")
+  }
+  if relay_after is Some(age) &&
+    (relay_budget is None || age < 1 || age > Int32::min(c.policy.ttl, 12)) {
+    raise Input(
+      "explicit forwarding age requires a budget and a value in 1..min(ttl,12)",
+    )
   }
   if (reserve || cascade) && (!multipath || relay_budget is None) {
     raise Input(
@@ -179,6 +187,7 @@ pub fn create(
     relay,
     rejoin: rejoin.unwrap_or(relay),
     multipath,
+    relay_after,
     relay_budget: relay_budget.unwrap_or(-1),
     adjacency: [],
     postponed: 0,

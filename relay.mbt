@@ -249,9 +249,9 @@ fn Engine::refresh(self : Engine) -> Unit {
     }
     for m in [l.left, l.right] {
       let age = self.clock - m.stamp
-      let trigger = if self.cascade &&
-        l.channel.delay > 0 &&
-        l.channel.good_bad > 0.0 {
+      let trigger = if self.relay_after is Some(after) {
+        after
+      } else if self.cascade && l.channel.delay > 0 && l.channel.good_bad > 0.0 {
         6
       } else if l.channel.delay == 0 ||
         self.links.length() >= 3 * self.online.length() {

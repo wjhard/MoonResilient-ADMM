@@ -159,13 +159,14 @@ with sync_playwright() as p:
             'buffer':json.dumps({'config':legacy}).encode()})
         expect(page.locator('.state')).to_have_text('KKT 超限')
         assert not current()['frames'][-1]['verified']
-        for preset in ('factoryOld','factory','ringBurst','fastBurst','meshBurst','delayed','dual','diverse','budget','triangles','reserve','cascade'):
+        for preset in ('factoryOld','factory','ringBurst','fastBurst','meshBurst','delayed','dual','diverse','budget','triangles','reserve','cascade',
+                       'economy','historicBudget','historicEconomy','historicCascade'):
             page.get_by_label('复现实验').select_option(preset)
             with page.expect_download() as info:
                 click('保存回放')
             cmd=json.loads(info.value.path().read_text(encoding='utf8'))
-            assert cmd['schema']==1 and cmd['version']=='0.5.0'
-            assert cmd['effective']['edges']==(99 if preset.startswith('factory') else 300 if preset in ('triangles','reserve','cascade') else 200 if preset in ('meshBurst','delayed','dual','diverse','budget') else 100)
+            assert cmd['schema']==1 and cmd['version']=='0.5.1'
+            assert cmd['effective']['edges']==(99 if preset.startswith('factory') else 300 if preset in ('triangles','reserve','cascade','historicCascade') else 200 if preset in ('meshBurst','delayed','dual','diverse','budget','economy','historicBudget','historicEconomy') else 100)
             if preset in ('factory','meshBurst','dual'):
                 expect(page.locator('.state')).to_have_text('联合通过')
             if preset in ('factoryOld','ringBurst','delayed'):

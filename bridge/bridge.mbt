@@ -186,6 +186,7 @@ pub fn open_run(
     6 => @sc.Triangles
     7 => @sc.Reserve
     8 => @sc.Cascade
+    9 => @sc.Economy
     _ => return None
   }
   let plan = s.plan(

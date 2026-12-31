@@ -92,7 +92,7 @@ test('legacy replacement, modern composition and restoration stay reproducible',
 })
 
 test('100-node comparison uses the selected graph for both controllers', () => {
-  for (const profile of [1, 2, 3, 4, 5, 6, 7, 8]) {
+  for (const profile of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
     const r = sim.createRun({
       ...defaults,
       n: 100,
@@ -103,8 +103,8 @@ test('100-node comparison uses the selected graph for both controllers', () => {
       seed: 554331009,
     })
     const f = advance(r, 20)
-    assert.equal(f.edges.length, profile < 3 ? 100 : profile < 6 ? 200 : 300)
-    assert.equal(f.relay_budget, profile < 5 ? -1 : profile === 5 ? 200 : 100)
+    assert.equal(f.edges.length, profile < 3 ? 100 : profile < 6 || profile === 9 ? 200 : 300)
+    assert.equal(f.relay_budget, profile < 5 ? -1 : profile === 5 ? 200 : profile === 9 ? 50 : 100)
     assert.equal(f.edges.length, f.standard.edges.length)
     assert.equal(f.relaxation, profile === 2 ? 1.3 : 1)
     assert.equal(f.relative_saving, 1 - f.sent / f.standard.sent)
@@ -127,4 +127,32 @@ test('0.4 replay accepts only profiles present in that engine', () => {
   const old = { ...sim.recipe(r), version: '0.4.0' }
   assert.deepEqual(sim.replay(old).frames, r.frames)
   assert.throws(() => sim.replay({ ...old, config: { ...old.config, n: 100, profile: 7 } }))
+})
+
+test('report identifies bounded relaying on independent losses', () => {
+  const r = sim.createRun({ ...defaults, profile: 5, n: 100, loss: 0.55, delay: 4, burst: false })
+  const f = advance(r, 25)
+  assert.ok(f.relay_hops > 0)
+  assert.match(sim.report(r), /备用中继 启用/)
+})
+
+test('0.5.0 replay and the original 200-edge low-budget deadline', () => {
+  const base = sim.recipe(run(6))
+  const prior = { ...base, version: '0.5.0', config: { ...base.config, n: 100, profile: 8 } }
+  assert.equal(sim.replay(prior).frames[0].edges.length, 300)
+  assert.throws(() => sim.replay({ ...prior, config: { ...prior.config, profile: 9 } }))
+  const r = sim.createRun({
+    ...defaults,
+    profile: 9,
+    n: 100,
+    burst: true,
+    loss: 0.01,
+    delay: 4,
+    seed: 554331009,
+  })
+  const end = advance(r, 600)
+  assert.ok(end.sent <= 270000)
+  assert.equal(end.edges.length, 200)
+  assert.equal(end.relay_budget, 50)
+  assert.ok(r.frames.every((f, i) => !i || f.relay_hops - r.frames[i - 1].relay_hops <= 50))
 })

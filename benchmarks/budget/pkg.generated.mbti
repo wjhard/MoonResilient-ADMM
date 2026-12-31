@@ -2,6 +2,8 @@
 package "wjhard/moonresilient-admm/benchmarks/budget"
 
 // Values
+pub fn study_cap(Int32, Int32, Bool, Int32) -> String
+
 pub fn trial(Int32, String, Int32, String, Int32) -> String
 
 // Errors

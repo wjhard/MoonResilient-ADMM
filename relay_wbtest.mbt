@@ -302,3 +302,33 @@ test "cascade keeps the age of an accepted relay and never forwards a reset stam
   e.offer_cached(0, target, 1, path)
   assert_true(e.flights.is_empty())
 }
+
+///|
+test "an explicit forwarding age must be inside the lifetime and requires a budget" {
+  let a : Node = { a: 0.5, b: 0.0, lo: 0.0, hi: 4.0, demand: 2.0, }
+  let cfg = { ..defaults(), policy: { ..policy(), heartbeat: 1, ttl: 9, }, }
+  for age in [0, 10] {
+    assert_true(
+      (Some(create([a], [], config=cfg, relay_budget=1, relay_after=age)) catch {
+        _ => None
+      })
+      is None,
+    )
+  }
+  assert_true(
+    (Some(create([a], [], config=cfg, relay_after=8)) catch { _ => None })
+    is None,
+  )
+  let e = create(
+    Array::make(3, a),
+    ring(3),
+    config=cfg,
+    relay_budget=1,
+    relay_after=8,
+  )
+  e.configure(e.links[0].edge, { ..clean(), loss: 1.0, })
+  ignore(e.run(7))
+  assert_eq(e.hops, 0)
+  ignore(e.run(1))
+  assert_eq(e.hops, 1)
+}

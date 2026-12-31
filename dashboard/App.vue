@@ -248,6 +248,10 @@ function inspectCase(event) {
     triangles: { ...paired, profile: 6 },
     reserve: { ...paired, profile: 7 },
     cascade: { ...paired, profile: 8 },
+    economy: { ...paired, profile: 9 },
+    historicBudget: { ...paired, seed: 554331009, profile: 5 },
+    historicEconomy: { ...paired, seed: 554331009, profile: 9 },
+    historicCascade: { ...paired, seed: 554331009, profile: 8 },
     mild: { loss: 0.1, delay: 1 },
     severe: { loss: 0.55, delay: 4 },
     burst: { loss: 0.01, burst: true },
@@ -430,9 +434,13 @@ start(defaults, true, 20)
             <optgroup label="百节点加边 · 突发丢包与延迟">
               <option value="delayed">单路中继</option>
               <option value="dual">双路中继</option>
+              <option value="historicEconomy">低预算级联 · 200 条边</option>
+              <option value="historicBudget">限额转发 · 200 条边</option>
+              <option value="historicCascade">三角链路级联 · 300 条边</option>
             </optgroup>
             <optgroup label="百节点 · 同种子通信预算对照">
               <option value="diverse">原双路 · 200 条边</option>
+              <option value="economy">低预算级联 · 200 条边</option>
               <option value="budget">限额转发 · 200 条边</option>
               <option value="triangles">三角链路 · 300 条边</option>
               <option value="cascade">三角链路级联转发 · 300 条边</option>
@@ -757,7 +765,7 @@ start(defaults, true, 20)
           </p>
           <p v-if="draft.profile > 1 && available">
             {{
-              draft.profile >= 6
+              draft.profile >= 6 && draft.profile <= 8
                 ? '在原单环上增设两组短链路，边数为节点数的三倍。'
                 : draft.profile > 2
                   ? '增加与节点数相同的实体链路，图和发送预算均改变。'
@@ -766,10 +774,16 @@ start(defaults, true, 20)
           </p>
           <p v-else>推荐方案可能缩短最大静默时间。加速与短链路实验适用于至少 20 节点的虚拟电厂。</p>
           <p v-if="draft.profile >= 5 && available && draft.algorithm === 2">
-            每步最多尝试 {{ draft.n * (draft.profile === 5 ? 2 : 1) }} 次转发，含失败与重试。<template
-              v-if="draft.profile === 8"
+            每步最多尝试
+            {{
+              draft.profile === 9 ? Math.floor(draft.n / 2) : draft.n * (draft.profile === 5 ? 2 : 1)
+            }}
+            次转发，含失败与重试。<template v-if="draft.profile === 8 || draft.profile === 9"
               >可复用已核验的中继报价，保留原始时间戳。</template
             ><template v-else>仅复用已收到的直达报价。</template>
+            <template v-if="draft.profile === 9"
+              >缓存落后 8 步再启动中继，适合严格限制发送量时做对照。</template
+            >
             <template v-if="draft.profile === 7">缓存落后 9 步时，最多另选两条备用路径。</template>
           </p>
           <p v-if="(draft.burst || draft.profile >= 4) && draft.algorithm === 2">

@@ -11,7 +11,7 @@ pub fn clean() -> Channel
 
 pub fn components(Int32, Array[Edge]) -> Array[Int32] raise Invalid
 
-pub fn create(Array[Node], Array[Edge], config? : Config, relay? : Bool, rejoin? : Bool, multipath? : Bool, relay_budget? : Int32, reserve? : Bool, cascade? : Bool, relaxation? : Double) -> Engine raise Invalid
+pub fn create(Array[Node], Array[Edge], config? : Config, relay? : Bool, rejoin? : Bool, multipath? : Bool, relay_budget? : Int32, relay_after? : Int32, reserve? : Bool, cascade? : Bool, relaxation? : Double) -> Engine raise Invalid
 
 pub fn defaults() -> Config
 
