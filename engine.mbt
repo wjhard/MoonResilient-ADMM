@@ -41,6 +41,8 @@ pub(all) struct Frame {
   relay_canceled : Int32
   relay_postponed : Int32
   relay_reused : Int32
+  relay_bypasses : Int32
+  relay_pruned : Int32
   relay_budget : Int32
   sent : Int32
   received : Int32
@@ -139,6 +141,8 @@ pub fn Engine::frame(self : Engine) -> Frame {
     relay_canceled: self.canceled,
     relay_postponed: self.postponed,
     relay_reused: self.reused,
+    relay_bypasses: self.bypasses,
+    relay_pruned: self.pruned,
     relay_budget: self.relay_budget,
     relayed,
     sent,

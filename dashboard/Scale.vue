@@ -2,7 +2,7 @@
 import { ref, onUnmounted, watch } from 'vue'
 import { ChartNoAxesCombined, X, Download, Play, Square } from '@lucide/vue'
 import ScaleWorker from './scale-worker.js?worker&inline'
-import { header, methods } from '../benchmarks/budget/format.mjs'
+import { stabilityHeader as header, scaleMethods as methods } from '../benchmarks/budget/format.mjs'
 
 const panel = ref(),
   n = ref(1000),
@@ -13,6 +13,7 @@ const rows = ref([]),
   running = ref(false),
   message = ref('')
 const labels = {
+  reroute: '末跳绕行',
   diverse: '原双路',
   budget: '限额转发',
   triangles: '三角链路',
@@ -72,7 +73,7 @@ function run() {
       rows.value.push({ ...row, line: data })
       if (rows.value.length === methods.length) {
         stop()
-        message.value = '本次对照已完成。可下载每个方案的 31 项记录。'
+        message.value = '本次对照已完成。可下载每个方案的 37 项记录。'
       }
     }
     current.postMessage({ n: n.value, channel: channel.value, seed: seed.value, ticks: ticks.value })
@@ -132,7 +133,7 @@ defineExpose({ open: () => panel.value.showModal() })
         /></label>
       </div>
       <p>
-        六种方案共用同一组节点和种子。不同拓扑的边数与通信成本不同。每次只运行一个种子，结果不代表整批通过率。
+        七种方案共用同一组节点和种子。不同拓扑的边数与通信成本不同。每次只运行一个种子，结果不代表整批通过率。
       </p>
       <div class="buttons">
         <button type="submit" class="primary" v-if="!running"><Play />运行对照</button>
@@ -156,6 +157,7 @@ defineExpose({ open: () => panel.value.showModal() })
             <th>末步验收</th>
             <th>末段连续步</th>
             <th>末 100 步通过数</th>
+            <th>阻塞 / 重验 / 超限 / 分区</th>
           </tr>
         </thead>
         <tbody>
@@ -169,9 +171,12 @@ defineExpose({ open: () => panel.value.showModal() })
             <td>
               <span class="meter"><i :style="{ width: r.last100 + '%' }"></i></span>{{ r.last100 }}
             </td>
+            <td>
+              {{ r.tail_blocked }} / {{ r.tail_streak }} / {{ r.tail_numeric }} / {{ r.tail_partition }}
+            </td>
           </tr>
           <tr v-if="!rows.length">
-            <td colspan="7" class="empty">
+            <td colspan="8" class="empty">
               {{ running ? '正在本机计算，请稍候…' : '点击运行对照，逐项查看结果' }}
             </td>
           </tr>
@@ -179,14 +184,14 @@ defineExpose({ open: () => panel.value.showModal() })
       </table>
     </div>
     <p>
-      每步验收要求全局协同、引擎连续 3 步合格且独立 KKT ≤
-      0.001。发送量包含每次转发与重试。关闭窗口会停止计算。
+      最后一列统计末 100 步未通过的原因。“重验”表示连续合格不足 3 步。每步验收要求全局协同、引擎连续 3
+      步合格且独立 KKT ≤ 0.001。发送量包含每次转发与重试。关闭窗口会停止计算。
     </p>
   </dialog>
 </template>
 <style scoped>
 .scale {
-  width: min(1020px, 96vw);
+  width: min(1180px, 96vw);
 }
 .options {
   grid-template-columns: 1fr 2fr 1fr 1.35fr;
@@ -209,7 +214,7 @@ defineExpose({ open: () => panel.value.showModal() })
 }
 table {
   width: 100%;
-  min-width: 820px;
+  min-width: 980px;
   table-layout: auto;
   white-space: nowrap;
 }

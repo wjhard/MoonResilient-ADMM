@@ -31,6 +31,7 @@ priv struct Envelope {
 
 ///|
 priv struct Mail {
+  link : Int32
   source : Int32
   wire : Wire
   queue : Array[Envelope]
@@ -53,8 +54,9 @@ priv struct Mail {
 }
 
 ///|
-fn mailbox(source : Int32, seed : Int32) -> Mail {
+fn mailbox(source : Int32, seed : Int32, link~ : Int32) -> Mail {
   {
+    link,
     source,
     wire: wire(seed),
     queue: [],

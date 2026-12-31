@@ -1,7 +1,7 @@
 import { openRun, readRun, editRun } from './engine.js'
 import { defaults, scenes, algorithms, units } from './metrics.js'
 
-export const version = '0.5.1'
+export const version = '0.6.0'
 export const limitBytes = 128 * 1024 * 1024
 export const profiles = [
   '0.3 兼容',
@@ -14,6 +14,7 @@ export const profiles = [
   '三角链路加备用路径',
   '三角链路级联转发',
   '低预算级联',
+  '末跳绕行',
 ]
 const check = (value, msg) => {
   if (!value) throw Error(msg)
@@ -157,6 +158,7 @@ export function replay(data) {
     check(
       data.schema === 1 &&
         (data.version === version ||
+          (data.version === '0.5.1' && int(data.config?.profile, 0, 9)) ||
           (data.version === '0.5.0' && int(data.config?.profile, 0, 8)) ||
           (data.version === '0.4.0' && int(data.config?.profile, 0, 4))),
       '回放格式或引擎版本不兼容',
@@ -246,6 +248,9 @@ export function report(run) {
             '　延后尝试 ' +
             f.relay_postponed,
         ]
+      : []),
+    ...(c.profile === 10
+      ? ['末跳绕行启动 ' + f.relay_bypasses + ' 次　取消过时重试 ' + f.relay_pruned + ' 次']
       : []),
     '联合验收 ' + (f.verified ? '通过' : '未通过') + '　全局协同、引擎收敛且独立 KKT ≤ 0.001',
     '最大节点分配偏差 ' + f.max_node_error + ' ' + units[c.scene],

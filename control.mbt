@@ -63,6 +63,10 @@ pub struct Engine {
   priv relay : Bool
   priv rejoin : Bool
   priv multipath : Bool
+  priv reroute : Bool
+  priv mut bypasses : Int32
+  priv mut pruned : Int32
+  priv side_routes : Map[(Int32, Int32), Array[Mail]]
   priv cascade : Bool
   priv reserve : Bool
   priv extra : Map[(Int32, Int32), Array[Array[Mail]]]
@@ -117,6 +121,7 @@ pub fn create(
   relay_after? : Int32,
   reserve~ : Bool = false,
   cascade~ : Bool = false,
+  reroute~ : Bool = false,
   relaxation~ : Double = 1.0,
 ) -> Engine raise Invalid {
   let c = match config {
@@ -130,6 +135,11 @@ pub fn create(
     (relay_budget is None || age < 1 || age > Int32::min(c.policy.ttl, 12)) {
     raise Input(
       "explicit forwarding age requires a budget and a value in 1..min(ttl,12)",
+    )
+  }
+  if reroute && (reserve || !cascade) {
+    raise Input(
+      "rerouting requires cascade and cannot share branches with reserve",
     )
   }
   if (reserve || cascade) && (!multipath || relay_budget is None) {
@@ -163,8 +173,8 @@ pub fn create(
     let seed = c.seed * 1664525 + k * 104729
     Link::{
       edge,
-      left: mailbox(edge.a, seed),
-      right: mailbox(edge.b, seed + 37),
+      left: mailbox(edge.a, seed, link=k),
+      right: mailbox(edge.b, seed + 37, link=k),
       channel: c.channel,
       enabled: true,
       up: true,
@@ -195,6 +205,10 @@ pub fn create(
     launched: Map([]),
     backups: Map([]),
     reserve,
+    reroute,
+    bypasses: 0,
+    pruned: 0,
+    side_routes: Map([]),
     cascade,
     extra: Map([]),
     relaxation,
@@ -489,6 +503,7 @@ fn Engine::sense(self : Engine) -> Unit raise Invalid {
       self.flights.clear()
       self.routes.clear()
       self.backups.clear()
+      self.side_routes.clear()
       self.extra.clear()
       self.adjacency.clear()
       self.launched.clear()

@@ -2,6 +2,7 @@
 /// A copy uses the same sequence and creation tick as the direct packet.
 /// Each relay hop uses the directed wire's current outcome, never a future draw.
 priv struct Flight {
+  owner : (Int32, Int32)?
   target : Mail
   packet : Packet
   route : Array[Mail]
@@ -124,11 +125,19 @@ fn Engine::replicate(self : Engine, k : Int32, m : Mail) -> Unit {
     sent: t,
     value: m.advertised,
   }
-  self.flights.push({ target: m, packet, route, next: 0, due: t + 1, })
+  self.flights.push({
+    owner: None,
+    target: m,
+    packet,
+    route,
+    next: 0,
+    due: t + 1,
+  })
   if self.multipath && l.channel.delay > 0 {
     let backup = self.detour(k, m.source, dst, exclude=route)
     if !backup.is_empty() {
       self.flights.push({
+        owner: None,
         target: m,
         packet,
         route: backup,
@@ -152,6 +161,16 @@ fn Engine::forward(self : Engine) -> Unit {
       return false
     }
     if f.target.accepted >= packet.seq {
+      self.superseded += 1
+      return false
+    }
+    // Coalesce at the first unsent hop only. A packet already on the wire
+    // must still be allowed to arrive before its newer replacement.
+    if f.next == 1 &&
+      f.next < f.route.length() &&
+      f.owner is Some(id) &&
+      self.launched.get(id).unwrap_or(0) > packet.sent {
+      self.pruned += 1
       self.superseded += 1
       return false
     }
@@ -185,6 +204,72 @@ fn Engine::forward(self : Engine) -> Unit {
     f.target.queue.push({ via: true, due: t, original: packet, packet, })
     false
   })
+}
+
+///|
+/// Positive persistence is needed for a past failure to predict another.
+/// Read the configured final link, not the hidden Markov state or current draw.
+fn Engine::persistent_leg(self : Engine, leg : Mail) -> Bool {
+  let c = self.links[leg.link].channel
+  c.good_bad > 0.0 &&
+  c.bad_good > 0.0 &&
+  c.good_bad + c.bad_good < 1.0 &&
+  c.burst > c.loss
+}
+
+///|
+/// B has a validated quote from A for D. When B -> D stalls, use B -> C -> D.
+/// Look only at previous probe samples. No read of current loss or delay.
+fn Engine::offer_side(
+  self : Engine,
+  k : Int32,
+  m : Mail,
+  branch : Int32,
+  via : Array[Mail],
+  dst : Int32,
+) -> Unit {
+  let age = self.clock - m.stamp
+  if via.length() != 2 || age < 7 || !self.persistent_leg(via[1]) {
+    return
+  }
+  let probes = via[1].wire.history
+  let missed = probes[(self.clock - 1) % probes.length()] == 0
+  let prior = probes[(self.clock - 2) % probes.length()] == 0
+  if !missed || (age == 7 && !prior) {
+    return
+  }
+  let key = (k * 2 + branch, m.source)
+  let path = match self.side_routes.get(key) {
+    Some(saved) => saved
+    None => {
+      let temp : Array[Mail] = []
+      for v in self.adjacency[via[1].source] {
+        let (_, c, bc) = v
+        if c == m.source || c == dst {
+          continue
+        }
+        for w in self.adjacency[c] {
+          let (_, d, cd) = w
+          if d == dst {
+            temp.push(via[0])
+            temp.push(bc)
+            temp.push(cd)
+            break
+          }
+        }
+        if temp.length() > 0 {
+          break
+        }
+      }
+      self.side_routes[key] = temp
+      temp
+    }
+  }
+  let before = self.reused
+  self.offer_cached(k, m, branch + 2, path)
+  if self.reused > before {
+    self.bypasses += 1
+  }
 }
 
 ///|
@@ -232,7 +317,18 @@ fn Engine::offer_cached(
       first.direct_price
     },
   }
-  self.flights.push({ target: m, packet, route, next: 1, due: self.clock, })
+  self.flights.push({
+    owner: if self.reroute && (branch >= 2 || self.persistent_leg(route[1])) {
+      Some(key)
+    } else {
+      None
+    },
+    target: m,
+    packet,
+    route,
+    next: 1,
+    due: self.clock,
+  })
 }
 
 ///|
@@ -273,6 +369,10 @@ fn Engine::refresh(self : Engine) -> Unit {
       if self.multipath {
         let backup = self.detour(k, m.source, dst, exclude=route)
         self.offer_cached(k, m, 1, backup)
+        if self.reroute {
+          self.offer_side(k, m, 0, route, dst)
+          self.offer_side(k, m, 1, backup, dst)
+        }
         if self.reserve && age >= 9 && !backup.is_empty() {
           let paths = match self.extra.get(key) {
             Some(paths) => paths

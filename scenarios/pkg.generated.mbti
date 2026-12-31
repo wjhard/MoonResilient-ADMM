@@ -35,6 +35,7 @@ pub(all) struct Plan {
   scene : Scene
   config : @moonresilient-admm.Config
   relaxation : Double
+  reroute : Bool
   cascade : Bool
   reserve : Bool
   multipath : Bool
@@ -55,6 +56,7 @@ pub(all) enum Profile {
   Reserve
   Cascade
   Economy
+  Reroute
 }
 
 #derive(@json.ToJson)

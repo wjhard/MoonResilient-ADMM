@@ -168,6 +168,7 @@ test "a hard forwarding limit counts even dropped hops" {
   route[1].wire.drop = true
   for i in 1..<=3 {
     e.flights.push({
+      owner: None,
       target: e.links[0].left,
       packet: { sender: 0, seq: 10 + i, sent: 2, value: 1.0, },
       route,
@@ -331,4 +332,169 @@ test "an explicit forwarding age must be inside the lifetime and requires a budg
   assert_eq(e.hops, 0)
   ignore(e.run(1))
   assert_eq(e.hops, 1)
+}
+
+///|
+fn stalled_leg() -> Engine raise Invalid {
+  let a : Node = { a: 0.5, b: 0.0, lo: 0.0, hi: 2.0, demand: 1.0, }
+  let edges : Array[Edge] = [
+    { a: 0, b: 1, },
+    { a: 0, b: 2, },
+    { a: 2, b: 1, },
+    { a: 2, b: 3, },
+    { a: 3, b: 1, },
+  ]
+  let e = create(
+    Array::make(4, a),
+    edges,
+    config={ ..defaults(), policy: { ..policy(), heartbeat: 1, }, },
+    multipath=true,
+    cascade=true,
+    reroute=true,
+    relay_budget=2,
+  )
+  ignore(e.run(8))
+  e.clock = 9
+  let persistent = { ..clean(), good_bad: 0.08, bad_good: 0.24, burst: 0.95, }
+  e.configure(e.links[0].edge, persistent)
+  e.configure(e.links[2].edge, persistent)
+  let m = e.links[0].left
+  m.stamp = 1
+  m.accepted = 1
+  let w = e.links[2].left.wire
+  w.drop = true
+  w.history[8] = 0
+  e
+}
+
+///|
+test "a stalled final hop can use the other side of a triangle without a new source transmission" {
+  let e = stalled_leg()
+  let m = e.links[0].left
+  e.refresh()
+  e.forward()
+  assert_eq(m.accepted, 1)
+  e.clock += 1
+  e.forward()
+  ignore(m.deliver(e.clock, 12))
+  assert_eq(m.accepted, 8)
+  assert_eq(m.stamp, 8)
+  assert_eq(m.relayed, 1)
+  assert_eq(e.hops, 4)
+}
+
+///|
+test "rerouting requires past evidence, ignores the current draw and stops on a cut" {
+  let e = stalled_leg()
+  let w = e.links[2].left.wire
+  let m = e.links[0].left
+  m.stamp = 2
+  e.refresh()
+  assert_eq(e.bypasses, 0)
+  w.history[7] = 0
+  w.drop = false
+  e.refresh()
+  assert_eq(e.bypasses, 1)
+  e.refresh()
+  assert_eq(e.bypasses, 1)
+  assert_eq(e.flights.length(), 2)
+  e.configure(e.links[3].edge, clean(), enabled=false)
+  // Inspect the cut before a new quote can take the still active B -> D link.
+  e.clock += 1
+  e.sense()
+  assert_true(e.flights.is_empty())
+  assert_true(e.side_routes.is_empty())
+  assert_eq(e.canceled, 2)
+  assert_eq(m.relayed, 0)
+}
+
+///|
+test "only unsent retries on the same branch are replaced" {
+  let e = stalled_leg()
+  let m = e.links[0].left
+  let path = e.alternate(0, 0, 1)
+  let first = path[0]
+  e.offer_cached(0, m, 0, path)
+  e.forward()
+  assert_eq(e.hop_loss, 1)
+  e.clock += 1
+  m.sent += 1
+  first.stamp += 1
+  first.cached = 3.0
+  e.offer_cached(0, m, 0, path)
+  path[1].wire.drop = false
+  path[1].wire.lag = 2
+  e.forward()
+  assert_eq(e.pruned, 1)
+  assert_eq(e.hops, 2)
+  e.clock += 1
+  m.sent += 1
+  first.stamp += 1
+  first.cached = 4.0
+  e.offer_cached(0, m, 0, path)
+  e.forward()
+  e.clock += 1
+  e.forward()
+  ignore(m.deliver(e.clock, 12))
+  assert_eq(m.cached, 3.0)
+  assert_eq(e.pruned, 1)
+  assert_eq(e.flights.length(), 1)
+}
+
+///|
+test "reserved branches are exclusive and an observed failure cannot bridge a missing path" {
+  let a : Node = { a: 0.5, b: 0.0, lo: 0.0, hi: 2.0, demand: 1.0, }
+  let cfg = { ..defaults(), policy: { ..policy(), heartbeat: 1, }, }
+  for cascade in [false, true] {
+    assert_true(
+      (Some(
+        create(
+          [a],
+          [],
+          config=cfg,
+          multipath=true,
+          cascade~,
+          reserve=cascade,
+          relay_budget=1,
+          reroute=true,
+        ),
+      ) catch {
+        _ => None
+      })
+      is None,
+    )
+  }
+  let e = stalled_leg()
+  e.configure(e.links[4].edge, clean(), enabled=false)
+  e.step()
+  let m = e.links[0].left
+  m.stamp = 1
+  let r = e.detour(0, 0, 1)
+  e.links[2].left.wire.history[8] = 0
+  e.offer_side(0, m, 0, r, 1)
+  assert_eq(e.bypasses, 0)
+}
+
+///|
+test "independent loss does not spend the relay budget on speculative bypasses" {
+  let e = stalled_leg()
+  let m = e.links[0].left
+  let path = e.alternate(0, 0, 1)
+  // Only the final hop is memoryless, even if the target edge has bursts.
+  e.configure(e.links[2].edge, { ..clean(), loss: 0.55, delay: 4, })
+  e.refresh()
+  assert_eq(e.bypasses, 0)
+  assert_eq(e.flights.length(), 1)
+  assert_true(e.flights[0].owner is None)
+  e.configure(e.links[2].edge, { ..clean(), good_bad: 0.25, bad_good: 0.75, })
+  e.offer_side(0, m, 0, path, 1)
+  assert_eq(e.bypasses, 0)
+  e.configure(e.links[2].edge, {
+    ..clean(),
+    good_bad: 0.1,
+    bad_good: 0.3,
+    burst: 0.0,
+  })
+  e.offer_side(0, m, 0, path, 1)
+  assert_eq(e.bypasses, 0)
 }

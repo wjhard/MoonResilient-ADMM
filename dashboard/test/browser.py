@@ -160,13 +160,13 @@ with sync_playwright() as p:
         expect(page.locator('.state')).to_have_text('KKT 超限')
         assert not current()['frames'][-1]['verified']
         for preset in ('factoryOld','factory','ringBurst','fastBurst','meshBurst','delayed','dual','diverse','budget','triangles','reserve','cascade',
-                       'economy','historicBudget','historicEconomy','historicCascade'):
+                       'economy','historicBudget','historicEconomy','historicCascade','reroute'):
             page.get_by_label('复现实验').select_option(preset)
             with page.expect_download() as info:
                 click('保存回放')
             cmd=json.loads(info.value.path().read_text(encoding='utf8'))
-            assert cmd['schema']==1 and cmd['version']=='0.5.1'
-            assert cmd['effective']['edges']==(99 if preset.startswith('factory') else 300 if preset in ('triangles','reserve','cascade','historicCascade') else 200 if preset in ('meshBurst','delayed','dual','diverse','budget','economy','historicBudget','historicEconomy') else 100)
+            assert cmd['schema']==1 and cmd['version']=='0.6.0'
+            assert cmd['effective']['edges']==(99 if preset.startswith('factory') else 300 if preset in ('triangles','reserve','cascade','historicCascade','reroute') else 200 if preset in ('meshBurst','delayed','dual','diverse','budget','economy','historicBudget','historicEconomy') else 100)
             if preset in ('factory','meshBurst','dual'):
                 expect(page.locator('.state')).to_have_text('联合通过')
             if preset in ('factoryOld','ringBurst','delayed'):
@@ -176,19 +176,27 @@ with sync_playwright() as p:
         click('停止计算')
         expect(page.get_by_role('button', name='运行对照')).to_be_enabled()
         click('运行对照')
-        expect(page.locator('.scale tbody tr')).to_have_count(6, timeout=120000)
+        expect(page.locator('.scale tbody tr')).to_have_count(7, timeout=120000)
         with page.expect_download() as result:
             click('导出 CSV')
         lines=(ROOT.parent/'results/v050/trials.csv').read_text(encoding='utf8').splitlines()
         expected=[lines[0]]+[r for r in lines if r.startswith('1000,combo,791901009,') and r.split(',')[4]=='600']
         actual=result.value.path().read_text(encoding='utf8').splitlines()
-        assert len(expected)==7 and actual==expected,actual
+        assert len(expected)==7 and len(actual)==8
+        assert [','.join(r.split(',')[:31]) for r in actual[:7]]==expected
+        study=(ROOT.parent/'results/v060/trials.csv').read_text(encoding='utf8').splitlines()
+        pair=[r.split(',',1)[1] for r in study if r.startswith('archive,1000,combo,791901009,') and r.split(',')[5]=='600']
+        assert [actual[5],actual[7]]==pair
+        assert actual[0]==study[0].split(',',1)[1]
+        for row in actual[1:]:
+            vals=row.split(',')
+            assert len(vals)==37 and int(vals[29])+sum(map(int,vals[31:35]))==100
         if '--screens' in sys.argv:
             page.screenshot(path=ROOT.parent/'docs/screens/scale.png',animations='disabled')
         page.set_viewport_size({'width':390,'height':844})
         assert page.locator('.scale').evaluate('(d)=>d.scrollWidth<=d.clientWidth')
         click('关闭规模对照')
-        print('Offline 1,000-node runs match the six command-line trials')
+        print('Offline 1,000-node runs match the seven command-line trials')
         print('Offline build, all presets, replay, invalid import rollback and text report passed')
     browser.close()
     assert not errors,errors

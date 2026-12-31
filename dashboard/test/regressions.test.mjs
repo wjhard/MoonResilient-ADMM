@@ -92,7 +92,7 @@ test('legacy replacement, modern composition and restoration stay reproducible',
 })
 
 test('100-node comparison uses the selected graph for both controllers', () => {
-  for (const profile of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+  for (const profile of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
     const r = sim.createRun({
       ...defaults,
       n: 100,
@@ -155,4 +155,25 @@ test('0.5.0 replay and the original 200-edge low-budget deadline', () => {
   assert.equal(end.edges.length, 200)
   assert.equal(end.relay_budget, 50)
   assert.ok(r.frames.every((f, i) => !i || f.relay_hops - r.frames[i - 1].relay_hops <= 50))
+})
+
+test('rerouting keeps the Cascade edge budget and reports stale retries separately', () => {
+  const r = sim.createRun({
+    ...defaults,
+    profile: 10,
+    n: 100,
+    loss: 0.01,
+    delay: 4,
+    burst: true,
+    seed: 712711009,
+  })
+  const f = advance(r, 600)
+  assert.equal(f.edges.length, 300)
+  assert.ok(f.relay_bypasses > 0 && f.relay_bypasses <= f.relay_reused)
+  assert.ok(f.relay_pruned > 0 && f.relay_pruned <= f.relay_superseded)
+  assert.ok(r.frames.every((f, i) => !i || f.relay_hops - r.frames[i - 1].relay_hops <= 100))
+  assert.match(sim.report(r), /末跳绕行启动/)
+  const old = { ...sim.recipe(r), version: '0.5.1', untilStep: 1 }
+  assert.throws(() => sim.replay(old))
+  assert.equal(sim.replay({ ...old, config: { ...old.config, profile: 9 } }).frames[1].relay_budget, 50)
 })

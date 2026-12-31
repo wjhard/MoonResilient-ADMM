@@ -11,6 +11,20 @@ pub fn trial(
 }
 
 ///|
+/// Emit the unchanged 31-column trial plus a mutually exclusive breakdown
+/// of verification failures in the last 100 ticks.
+#export_name("stability")
+pub fn stability(
+  n : Int32,
+  signal : String,
+  seed : Int32,
+  strategy : String,
+  ticks : Int32,
+) -> String {
+  evaluate(n, signal, seed, strategy, ticks, diagnose=true)
+}
+
+///|
 /// Replay the archived 100-node experiment under a specified per-tick cap.
 /// The graph, rho, heartbeat and deadline stay fixed across the sweep.
 #export_name("studyCap")
@@ -33,6 +47,7 @@ fn evaluate(
   cap? : Int32,
   cascade~ : Bool = false,
   age~ : Int32 = 0,
+  diagnose~ : Bool = false,
 ) -> String {
   let plant = try! @sc.plant(n)
   let channel = match signal {
@@ -46,6 +61,7 @@ fn evaluate(
     _ => abort("unknown channel")
   }
   let profile = match strategy {
+    "reroute" => @sc.Reroute
     "economy" => @sc.Economy
     "shortcuts" => @sc.Shortcuts
     "diverse" => @sc.Diverse
@@ -92,6 +108,10 @@ fn evaluate(
   let mut last = 0
   let mut max_hops = 0
   let mut emitted = 0
+  let mut tail_blocked = 0
+  let mut tail_numeric = 0
+  let mut tail_streak = 0
+  let mut tail_partition = 0
   let mut tail_pass = 0
   for t in 1..<=ticks {
     let f = try! e.run(1)
@@ -106,8 +126,21 @@ fn evaluate(
     if f.blocked > 0 {
       stale += 1
     }
-    if pass && t > ticks - 100 {
-      tail_pass += 1
+    if t > ticks - 100 {
+      if pass {
+        tail_pass += 1
+      } else if f.mode != "Global" {
+        tail_partition += 1
+      } else if f.blocked > 0 {
+        tail_blocked += 1
+      } else if kkt > 0.001 ||
+        f.balance > 0.001 ||
+        f.primal > 0.001 ||
+        f.dual > 0.001 {
+        tail_numeric += 1
+      } else {
+        tail_streak += 1
+      }
     }
     if pass {
       if first == 0 {
@@ -138,7 +171,12 @@ fn evaluate(
       } else {
         "streak"
       }
-      return "\{n},\{signal},\{seed},\{strategy},\{ticks},\{e.settings().rho},\{budget},\{max_hops},\{first},\{emitted},\{valid},\{steady},\{longest},\{drops},\{stale},\{reason},\{f.sent},\{last},\{f.relayed},\{f.relay_reused},\{f.relay_postponed},\{f.relay_expired},\{f.relay_superseded},\{f.resyncs},\{f.blocked},\{f.balance},\{f.primal},\{f.dual},\{kkt},\{tail_pass},\{plan.scene.edges.length()}"
+      let line = "\{n},\{signal},\{seed},\{strategy},\{ticks},\{e.settings().rho},\{budget},\{max_hops},\{first},\{emitted},\{valid},\{steady},\{longest},\{drops},\{stale},\{reason},\{f.sent},\{last},\{f.relayed},\{f.relay_reused},\{f.relay_postponed},\{f.relay_expired},\{f.relay_superseded},\{f.resyncs},\{f.blocked},\{f.balance},\{f.primal},\{f.dual},\{kkt},\{tail_pass},\{plan.scene.edges.length()}"
+      if diagnose {
+        return line +
+          ",\{tail_blocked},\{tail_streak},\{tail_numeric},\{tail_partition},\{f.relay_bypasses},\{f.relay_pruned}"
+      }
+      return line
     }
   }
   abort("empty budget")

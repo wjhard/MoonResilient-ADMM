@@ -187,6 +187,7 @@ pub fn open_run(
     7 => @sc.Reserve
     8 => @sc.Cascade
     9 => @sc.Economy
+    10 => @sc.Reroute
     _ => return None
   }
   let plan = s.plan(

@@ -1,6 +1,14 @@
-# Library reference · 0.5.1
+# Library reference · 0.6.0
 
 The root package is `wjhard/moonresilient-admm`. Use an explicit `@mr` alias. [Generated signatures](../pkg.generated.mbti) reflect the installed compiler. The library has no browser, Node, MATLAB or Python dependency.
+
+## Reroute in 0.6
+
+For an Adaptive plant ring of at least 20 nodes, select `@sc.Reroute` in `Scene::plan`. This uses Cascade's graph, penalty, heartbeat and cap. For custom graphs, set `reroute=true`, `cascade=true`, `multipath=true` and a nonnegative `relay_budget` with Adaptive and heartbeat 1. Leave `reserve` off. An eligible two-hop branch needs another active triangle to bypass its final link. Only a final link with persistent burst loss enables this behaviour. Its configured transition rates must both be positive, sum to less than one and have `burst > loss`. On uniformly independent links the policy follows Cascade, including retry handling. The bypass requires a destination age of seven ticks with two consecutive past misses or at least eight ticks with a miss in the previous slot. Changing `relay_after` can postpone eligibility.
+
+`Frame.relay_bypasses` counts new bypass copies within `relay_reused`. `Frame.relay_pruned` counts pending copies replaced by a newer launch on the same branch within `relay_superseded`. Neither counter measures actual sends. Use `sent` and `relay_hops` for that. The decision relies on simulated probe history and cache timestamps. See [the paired trials](RESULTS_060.md).
+
+Existing calls to `create` default to `reroute=false`. Exhaustive matches on `Profile` need a `Reroute` case. If constructing records by hand, add `reroute` to `Plan` and the two counters to `Frame`.
 
 ## Use from a second module
 
@@ -8,7 +16,7 @@ Create a parent directory containing the library in `MoonResilient` and your mod
 
 ```text
 name = "example/probe"
-import { "wjhard/moonresilient-admm@0.5.1" }
+import { "wjhard/moonresilient-admm@0.6.0" }
 ```
 
 In `consumer/moon.pkg` declare the root package. For numerical verification also import `"wjhard/moonresilient-admm/verification" @verify`.
@@ -91,7 +99,7 @@ Import the scenarios package as `@sc` to use the workbench settings. With `let s
 - `relay_unroutable` counts eligible attempts without any feasible detour. The in-flight counters `relay_expired`, `relay_superseded` and `relay_canceled` describe expiry, arrival of an equal or newer price and removal after topology changes. They exclude later mailbox rejections.
 - `adjust_link` changes loss and/or delay without resetting other fields or enabling a disabled link. `configure` still replaces the entire channel. Capacity checks use compensated sums and a rounding allowance of two binary64 machine epsilons times the larger absolute total at the relevant bound.
 
-## 0.5.1 forwarding age
+## 0.6.0 forwarding age
 
 Use `@sc.Economy` on the plant ring to keep the Budgeted graph and ρ. It selects Adaptive cascading when the requested algorithm is Adaptive, with a global cap of floor(n/2) hops per tick and a forwarding trigger at cache age min(8, ttl). It does not alter the message lifetime. Pattern matches need an Economy case. If constructing Plan records explicitly, provide the optional-valued field `relay_after` or use Scene::plan.
 

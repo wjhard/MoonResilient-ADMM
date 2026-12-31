@@ -11,7 +11,7 @@ pub fn clean() -> Channel
 
 pub fn components(Int32, Array[Edge]) -> Array[Int32] raise Invalid
 
-pub fn create(Array[Node], Array[Edge], config? : Config, relay? : Bool, rejoin? : Bool, multipath? : Bool, relay_budget? : Int32, relay_after? : Int32, reserve? : Bool, cascade? : Bool, relaxation? : Double) -> Engine raise Invalid
+pub fn create(Array[Node], Array[Edge], config? : Config, relay? : Bool, rejoin? : Bool, multipath? : Bool, relay_budget? : Int32, relay_after? : Int32, reserve? : Bool, cascade? : Bool, reroute? : Bool, relaxation? : Double) -> Engine raise Invalid
 
 pub fn defaults() -> Config
 
@@ -110,6 +110,8 @@ pub(all) struct Frame {
   relay_canceled : Int32
   relay_postponed : Int32
   relay_reused : Int32
+  relay_bypasses : Int32
+  relay_pruned : Int32
   relay_budget : Int32
   sent : Int32
   received : Int32

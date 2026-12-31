@@ -12,6 +12,7 @@ pub(all) enum Profile {
   Reserve
   Cascade
   Economy
+  Reroute
 }
 
 ///|
@@ -19,6 +20,7 @@ pub(all) struct Plan {
   scene : Scene
   config : @mr.Config
   relaxation : Double
+  reroute : Bool
   cascade : Bool
   reserve : Bool
   multipath : Bool
@@ -42,6 +44,7 @@ pub fn Scene::plan(
       scene: self,
       config: tuned,
       relaxation: 1.0,
+      reroute: false,
       cascade: false,
       reserve: false,
       multipath: false,
@@ -61,7 +64,10 @@ pub fn Scene::plan(
     for i in 0..<n {
       edges.push({ a: i, b: (i + stride) % n, })
     }
-    let dense = profile == Triangles || profile == Reserve || profile == Cascade
+    let dense = profile == Triangles ||
+      profile == Reserve ||
+      profile == Cascade ||
+      profile == Reroute
     if dense {
       // Each ring edge and shortcut now has two-hop alternatives.
       for i in 0..<n {
@@ -88,7 +94,8 @@ pub fn Scene::plan(
       } else {
         None
       },
-      cascade: (low_budget || profile == Cascade) &&
+      reroute: profile == Reroute && config.algorithm == @mr.Adaptive,
+      cascade: (low_budget || profile == Cascade || profile == Reroute) &&
       config.algorithm == @mr.Adaptive,
       reserve: profile == Reserve && config.algorithm == @mr.Adaptive,
       multipath: profile != Shortcuts,
@@ -103,6 +110,7 @@ pub fn Scene::plan(
   let alpha = if delay { 1.3 } else { 1.6 }
   {
     scene: self,
+    reroute: false,
     cascade: false,
     reserve: false,
     multipath: false,
@@ -130,6 +138,7 @@ pub fn Plan::start(
     config=self.config,
     relaxation=self.relaxation,
     cascade=self.cascade,
+    reroute=self.reroute,
     reserve=self.reserve,
     multipath=self.multipath,
     relay_budget?=self.relay_budget,

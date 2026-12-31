@@ -1,5 +1,11 @@
 # Change log
 
+## 0.6.0 · development
+
+- Add opt-in Reroute to forward around a stalled final link under the Cascade hop cap. Replace superseded pending retries on the same branch. Keep Cascade behaviour on independent links.
+- Add two Frame counters and the Plan flag `reroute`. Update exhaustive Profile matches for `Reroute`. Existing create calls retain their previous behaviour.
+- Compare 237 paired inputs and separate four causes of missed ticks. Add the seventh workbench policy, expand the scale export to 37 columns and retain 0.5.1 replay support.
+
 ## 0.5.1 · development
 
 - Add optional forwarding age and the Economy plant profile. Existing plan constructors use automatic thresholds unless explicitly overridden. Code constructing Plan records or matching Profile variants needs the new field or case.

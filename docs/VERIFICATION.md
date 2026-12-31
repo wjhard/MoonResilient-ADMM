@@ -1,4 +1,6 @@
-# Verification record · 0.5.1
+# Verification record · 0.6.0
+
+Run `node scripts/stability.mjs --check` for [237 paired inputs](RESULTS_060.md). The independent CI job rebuilds the MoonBit benchmark, compares 52 Cascade controls with the archived 31 columns, checks the forwarding cap and last 100 ticks, then compares 474 rows and 28 summaries with the committed CSV files. The 81 directional observations in `blocked.csv` came from separate diagnostic instrumentation on the original 16 controls. The initial unguarded comparison on 17 inputs is in `unguarded.csv`. This job does not re-create the directional trace or the earlier prototype.
 
 Run `node scripts/replication.mjs --check` for the [1,800 additional comparisons](RESULTS_051.md). Run `node scripts/check.mjs` for the four backends, examples, fixtures, TCP and UDP tests, and the packaged consumer. From a full checkout use `node scripts/paired.mjs --check` for the archive and `node scripts/resilience.mjs --check` for the [0.3.0 data](RESULTS_030.md). Run `node scripts/scale.mjs --check` for the [4,152 scale records](RESULTS_040.md). Run `node scripts/budget.mjs --check` for [4,050 trials](RESULTS_050.md) and `node scripts/tails.mjs --check` for the separate 120-tick follow-ups. The kit tests include synthetic report and trace fixtures. In dashboard run `npm ci`, `npm test`, `npm run offline` and `python test/browser.py`.
 
