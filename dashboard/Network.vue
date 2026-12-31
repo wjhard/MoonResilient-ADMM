@@ -45,6 +45,17 @@ const coords = computed(() =>
 )
 const lineColor = (e) => (!e.active ? 'var(--red)' : e.quality < 0.8 ? 'var(--amber)' : 'var(--mint)')
 const r = computed(() => Math.min(16, Math.max(3, 330 / total.value)))
+// Separate extra links from the ring perimeter without changing endpoints.
+const edgePath = (e) => {
+  const a = coords.value[e.a],
+    b = coords.value[e.b]
+  const distance = Math.abs(e.a - e.b)
+  const shortcut = props.scene === 0 && total.value >= 20 && Math.min(distance, total.value - distance) > 1
+  const ctrl = shortcut
+    ? 'Q' + (350 + ((a.x + b.x) / 2 - 350) * 0.58) + ' ' + (156 + ((a.y + b.y) / 2 - 156) * 0.58)
+    : 'L'
+  return 'M' + a.x + ' ' + a.y + ctrl + ' ' + b.x + ' ' + b.y
+}
 const middle = (e, axis) => (coords.value[e.a][axis] + coords.value[e.b][axis]) / 2
 </script>
 
@@ -73,24 +84,15 @@ const middle = (e, axis) => (coords.value[e.a][axis] + coords.value[e.b][axis]) 
         @keydown.enter="$emit('inspect', e)"
       >
         <title>{{ linkLabel(e) }} · {{ e.up ? pct(e.quality) : '中断' }} · 配置链路故障</title>
-        <line
-          :x1="coords[e.a].x"
-          :x2="coords[e.b].x"
-          :y1="coords[e.a].y"
-          :y2="coords[e.b].y"
+        <path
+          :d="edgePath(e)"
+          fill="none"
           stroke="currentColor"
           :stroke-width="total > 24 ? 1.5 : 2"
           :stroke-dasharray="e.active ? '' : '5 6'"
           opacity=".74"
         />
-        <line
-          :x1="coords[e.a].x"
-          :x2="coords[e.b].x"
-          :y1="coords[e.a].y"
-          :y2="coords[e.b].y"
-          stroke="transparent"
-          stroke-width="14"
-        />
+        <path :d="edgePath(e)" fill="none" stroke="transparent" :stroke-width="total > 24 ? 5 : 14" />
         <g v-if="total <= 6" :transform="'translate(' + middle(e, 'x') + ' ' + middle(e, 'y') + ')'">
           <rect
             x="-22"
@@ -150,14 +152,7 @@ const middle = (e, axis) => (coords.value[e.a][axis] + coords.value[e.b][axis]) 
         </template>
         <template v-else>
           <circle :r="r" fill="#182936" stroke="currentColor" :stroke-width="n.id === selected ? 3 : 1.5" />
-          <text
-            v-if="total <= 24"
-            y="4"
-            text-anchor="middle"
-            class="mono"
-            font-size="12"
-            fill="currentColor"
-          >
+          <text v-if="total <= 24" y="4" text-anchor="middle" class="mono" font-size="12" fill="currentColor">
             {{ id(n.id) }}
           </text>
           <circle v-else :r="r * 0.6" fill="currentColor" />
@@ -165,14 +160,7 @@ const middle = (e, axis) => (coords.value[e.a][axis] + coords.value[e.b][axis]) 
       </g>
       <g v-if="scene !== 1" transform="translate(350 156)" class="center" text-anchor="middle">
         <circle r="88" fill="url(#halo)" />
-        <circle
-          class="orbit"
-          r="58"
-          fill="none"
-          stroke="currentColor"
-          opacity=".26"
-          stroke-dasharray="1 4"
-        />
+        <circle class="orbit" r="58" fill="none" stroke="currentColor" opacity=".26" stroke-dasharray="1 4" />
         <circle r="52" fill="none" stroke="currentColor" opacity=".23" />
         <Waypoints :size="22" x="-11" y="-33" />
         <text fill="currentColor" font-size="16" font-weight="600" y="10">
@@ -207,8 +195,8 @@ const middle = (e, axis) => (coords.value[e.a][axis] + coords.value[e.b][axis]) 
 .node {
   cursor: pointer;
 }
-.edge:hover line:first-of-type,
-.edge:focus-visible line:first-of-type {
+.edge:hover path:first-of-type,
+.edge:focus-visible path:first-of-type {
   stroke-width: 4;
 }
 .node:hover rect,

@@ -1,14 +1,20 @@
 # MoonResilient-ADMM
 
-**Resilient distributed optimization and adaptive coordination for MoonBit** · 0.3.0 · [中文](README_CN.md)
+**Resilient distributed optimization and adaptive coordination for MoonBit** · 0.4.0 · [中文](README_CN.md)
 
 MoonResilient-ADMM simulates distributed price consensus, measures unsatisfied demand inside each island and tracks recovery after links return. It targets a single continuous resource with separable, strictly convex quadratic costs, node bounds and a balance constraint.
 
 ![Vue workbench running the MoonBit plant model](docs/screens/vpp.png)
 
+## 0.4.0 experiments
+
+At tick 600 the recommended settings passed all 776 clean combinations of eight built-in scenes and 4–100 nodes, up from 694 with the previous settings. Mean send count rose 26.48%. The workbench separates the engine stop flag from independent KKT verification.
+
+A 100-node plant can opt into ring acceleration or extra physical links. With bursts and delay on the same 200-edge graph, the new forwarding policy passed 56 of 100 paired trials at the deadline versus 12 previously. Mean sends rose 51.91%. Neither policy passed the last 30 ticks continuously in any of these trials. [Conditions and limitations](docs/RESULTS_040.md) · [Data](results/v040/summary.csv). Run `node scripts/scale.mjs --check` to reproduce 4,152 records.
+
 ## Run locally
 
-Install [MoonBit](https://www.moonbitlang.com/download/) and Git. These examples use the local checkout. No Mooncakes version has been published. Run from the directory containing `moon.mod`.
+Install [MoonBit](https://www.moonbitlang.com/download/) and Git. These examples use the local checkout. Run from the directory containing `moon.mod`.
 
 ```sh
 moon version --all
@@ -29,7 +35,7 @@ Each command emits 600 JSON lines. Read the final balance together with `mode`, 
 |---|---|---|---:|
 | [Power](examples/virtual_power_plant) | PV, wind and one-hour battery dispatch, 6 nodes | Light and heavy losses, partition, blackout, repair | 3.36 × 10⁻⁷ kW |
 | [Compute](examples/edge_resource_allocation) | Fractional vCPU capacity, 8 nodes | Degraded link and dispatcher isolation | 2.12 × 10⁻¹² vCPU |
-| [Factory](examples/industrial_iot) | Bandwidth with minimum reservations, 10 nodes | Burst loss, split, anomalous report, isolation and recovery | 1.03 × 10⁻⁴ Mbps |
+| [Factory](examples/industrial_iot) | Bandwidth with minimum reservations, 10 nodes | Burst loss, split, anomalous report, isolation and recovery | 8.78 × 10⁻¹² Mbps |
 
 These are seed 42 simulations. Solver iterations do not advance physical time. The 40 kWh battery starts at 55% SOC. A single one-hour interval with unit efficiency and SOC bounds of 20–90% gives ±14 kW. The compute example divides continuous capacity. It does not assign indivisible jobs.
 

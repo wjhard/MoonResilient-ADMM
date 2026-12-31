@@ -22,6 +22,7 @@ jobs:
       - run: node scripts/check.mjs
       - run: node scripts/paired.mjs --check
       - run: node scripts/resilience.mjs --check
+      - run: node scripts/scale.mjs --check
       - working-directory: dashboard
         run: |
           npm ci

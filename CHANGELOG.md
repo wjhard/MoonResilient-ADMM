@@ -1,5 +1,11 @@
 # Change log
 
+## 0.4.0 · development
+
+- Tune the built-in scenarios and add explicit plant experiments for ring acceleration, extra links and two detours. [Scale trials](docs/RESULTS_040.md) include every unmet deadline.
+- Check capacity boundaries with compensated sums. Cache physical connectivity until availability changes. Separate forwarding from rejoin acceleration and count rejected detours.
+- Give each workbench run a MoonBit handle. Display engine and independent checks separately, retain combined link faults and export versioned replay instructions when full data exceeds 128 MiB.
+
 ## 0.3.0 · development
 
 - Adaptive burst recovery uses alternate paths, bounded retries and a temporary full-rate interval after a timed-out link returns. Frames expose relay_hops, relay_lost and relayed. Sent and lost now include forwarding attempts.

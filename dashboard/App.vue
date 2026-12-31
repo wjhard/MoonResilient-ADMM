@@ -26,7 +26,17 @@ import {
 } from '@lucide/vue'
 import NetworkMap from './Network.vue'
 import Comparison from './Comparison.vue'
-import { createRun, recovery, replay, report } from './simulation.js'
+import {
+  createRun,
+  recovery,
+  replay,
+  report,
+  recipe,
+  exportRun,
+  limitBytes,
+  profiles,
+  historyStats,
+} from './simulation.js'
 import {
   scenes,
   algorithms,
@@ -85,6 +95,17 @@ const recovered = computed(() => {
     ticks(r.sustained)
   )
 })
+const progress = computed(() => historyStats(run.value.frames.slice(0, frame.value.step + 1)))
+const reason = computed(() => {
+  const f = frame.value
+  if (f.verified) return '联合通过'
+  if (f.mode !== 'Global') return '未全局协同'
+  if (f.blocked) return '消息未更新'
+  if (f.converged) return 'KKT 超限'
+  if (f.streak) return '连续 ' + f.streak + '/3 步'
+  return '残差未达标'
+})
+const available = computed(() => draft.value.scene === 0 && draft.value.n >= 20)
 const metrics = computed(() => {
   const f = frame.value
   return [
@@ -106,9 +127,9 @@ const metrics = computed(() => {
     ],
     ['目标成本', fmt(f.cost), (f) => f.cost, '与参考解绝对偏差 ' + fmt(f.gap), Activity, 'var(--amber)'],
     [
-      '发送节省率',
-      pct(f.saving),
-      (f) => f.saving,
+      '相对标准版节省',
+      f.relative_saving == null ? '—' : pct(f.relative_saving),
+      (f) => f.relative_saving ?? 0,
       '发送 ' + f.sent + ' · 接收 ' + f.received,
       GitFork,
       'var(--violet)',
@@ -145,7 +166,7 @@ function start(cfg, auto = false, warmup = 0) {
     const r = createRun(cfg)
     for (let i = 0; i < warmup; i++) r.advance()
     run.value = r
-    config.value = { ...cfg }
+    config.value = { ...r.config }
     frame.value = r.frames.at(-1)
     selected.value = node.value = edge.value = 0
     playing.value = auto
@@ -163,7 +184,10 @@ function stepOnce() {
 }
 function applySettings() {
   settings.value.close()
-  start(draft.value, true)
+  start(
+    { ...draft.value, profile: available.value ? draft.value.profile : Math.min(1, draft.value.profile) },
+    true,
+  )
 }
 function toggle() {
   if (finished.value) start(config.value, true)
@@ -199,12 +223,18 @@ function save(suffix, data, type = 'application/json') {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000)
 }
 function download() {
-  save('.json', JSON.stringify(run.value))
+  guarded(() => {
+    const output = exportRun(run.value)
+    save(output.compact ? '-replay.json' : '.json', output.text)
+    notice.value = output.compact
+      ? '完整帧超过 128 MiB，已改存可导入的精简回放。重新导入会重算全部帧。'
+      : '已导出完整结果，含回放参数及逐步数据。'
+  })
 }
 function inspectCase(event) {
   const choice = event.target.value
   event.target.value = ''
-  const profiles = {
+  const presets = {
     mild: { loss: 0.1, delay: 1 },
     severe: { loss: 0.55, delay: 4 },
     burst: { loss: 0.01, burst: true },
@@ -213,8 +243,15 @@ function inspectCase(event) {
     rescued: { loss: 0.01, burst: true, seed: 24280663, relay: true },
     timeout: { loss: 0.01, burst: true, seed: 81915145, relay: true },
     large: { n: 100, loss: 0 },
+    factory: { scene: 2, n: 100, loss: 0 },
+    factoryOld: { scene: 2, n: 100, loss: 0, profile: 0 },
+    ringBurst: { n: 100, burst: true, loss: 0.01, seed: 475141009 },
+    fastBurst: { n: 100, burst: true, loss: 0.01, seed: 475141009, profile: 2 },
+    meshBurst: { n: 100, burst: true, loss: 0.01, seed: 475141009, profile: 3 },
+    delayed: { n: 100, burst: true, loss: 0.01, seed: 554331009, delay: 4, profile: 3 },
+    dual: { n: 100, burst: true, loss: 0.01, seed: 554331009, delay: 4, profile: 4 },
   }
-  const config = { ...defaults, steps: 600, seed: 23758009, ...profiles[choice] }
+  const config = { ...defaults, steps: 600, seed: 23758009, ...presets[choice] }
   const injections =
     choice === 'recovery'
       ? [
@@ -227,10 +264,10 @@ function inspectCase(event) {
     const f = frame.value
     notice.value =
       '已重算 600 步 · ' +
-      (f.converged && f.kkt <= 0.001 ? '通过末步检查' : '未通过末步检查') +
+      (f.verified ? '通过末步检查' : '未通过末步检查') +
       ' · 种子 ' +
       config.seed +
-      ' · 丢包率 ' +
+      ' · 基础丢包率 ' +
       pct(config.loss) +
       ' · 最大延迟 ' +
       config.delay +
@@ -241,15 +278,14 @@ function inspectCase(event) {
   })
 }
 function saveRecipe() {
-  const { config, injections } = run.value
-  save('-replay.json', JSON.stringify({ config, injections, untilStep: frame.value.step }))
+  save('-replay.json', JSON.stringify(recipe(run.value)))
 }
 function saveReport() {
   save('.txt', '\uFEFF' + report(run.value), 'text/plain;charset=utf-8')
 }
 function chooseScene(scene) {
   const { model, ...base } = config.value
-  start({ ...base, scene }, true)
+  start({ ...base, scene, profile: 1 }, true)
 }
 function mountReplay(r) {
   playing.value = false
@@ -266,14 +302,12 @@ async function loadExperiment(event) {
   event.target.value = ''
   playing.value = false
   try {
-    if (file.size > 128 * 1024 * 1024) throw Error('文件超过 128 MB，请使用精简回放文件')
+    if (file.size > limitBytes) throw Error('文件超过 128 MiB，请使用精简回放文件')
     const data = JSON.parse(await file.text())
     mountReplay(replay(data))
     notice.value =
       '已用 MoonBit 重算至第 ' + frame.value.step + ' 步 · ' + run.value.injections.length + ' 次操作'
   } catch (e) {
-    // MoonBit holds a single session. Reconstruct the old session on failure.
-    if (run.value) mountReplay(replay(run.value))
     notice.value = '导入失败 · ' + e.message
   }
 }
@@ -313,7 +347,7 @@ start(defaults, true, 20)
         </select>
       </div>
       <div class="end">
-        <span class="status"><b></b>MoonBit 本地仿真</span
+        <span class="status"><b></b>MoonBit 本地仿真 · 0.4.0</span
         ><button aria-label="导出 JSON" @click="download" :disabled="!frame"><Download />导出 JSON</button>
       </div>
     </div>
@@ -352,8 +386,8 @@ start(defaults, true, 20)
       <div class="experiment">
         <span
           >{{ scenes[config.scene] }} · {{ config.burst ? '突发丢包' : '独立丢包' }} · ρ
-          {{ fmt(frame.rho) }} · 重同步 {{ frame.resyncs }} 次 · KKT {{ fmt(frame.kkt, 4) }} · 待更新
-          {{ frame.blocked }} 个方向</span
+          {{ fmt(frame.rho) }} · α {{ frame.relaxation }} · 心跳 {{ frame.heartbeat }} 步 ·
+          {{ profiles[config.profile] }}</span
         >
         <div>
           <select aria-label="复现实验" @change="inspectCase">
@@ -366,6 +400,19 @@ start(defaults, true, 20)
             <option value="rescued">同种子 · 中继恢复</option>
             <option value="timeout">失败样本 · 末段超时</option>
             <option value="large">100 节点 · 无损环网</option>
+            <optgroup label="百节点工业物联网">
+              <option value="factoryOld">原链路参数</option>
+              <option value="factory">联合调参</option>
+            </optgroup>
+            <optgroup label="百节点虚拟电厂 · 同种子突发丢包">
+              <option value="ringBurst">原始单环</option>
+              <option value="fastBurst">加速单环</option>
+              <option value="meshBurst">增加 100 条短链路</option>
+            </optgroup>
+            <optgroup label="百节点加边 · 突发丢包与延迟">
+              <option value="delayed">单路中继</option>
+              <option value="dual">双路中继</option>
+            </optgroup>
           </select>
           <input
             hidden
@@ -391,7 +438,7 @@ start(defaults, true, 20)
           :style="{ '--accent': color }"
           :title="
             i === 3
-              ? '相对当轮有效边每步双向全发的累计节省，分区期间不计停用边。'
+              ? '同图同参数下，相对标准 ADMM 累计发送量。含中继和重试，负值表示多发。'
               : i === 2
                 ? '未满足约束时，成本偏差不能视为最优性证据。'
                 : '小图为最近 60 帧，各自缩放。'
@@ -419,6 +466,28 @@ start(defaults, true, 20)
           </div>
           <small>{{ sub }}</small>
         </section>
+      </div>
+      <div class="diagnostics" aria-label="验收诊断">
+        <div>
+          <small>引擎停止条件</small><strong>{{ frame.converged ? '已达到' : '未达到' }}</strong>
+          <small>待更新 {{ frame.blocked }} 个方向 · 重同步 {{ frame.resyncs }} 次</small>
+        </div>
+        <div>
+          <small>独立 KKT · 上限 0.001</small
+          ><strong :class="{ warn: frame.kkt > 0.001 }">{{ fmt(frame.kkt, 6) }}</strong>
+          <small>节点最大偏差 {{ fmt(frame.max_node_error, 5) }} {{ unit }}</small>
+        </div>
+        <div>
+          <small>首次联合通过</small
+          ><strong>{{ progress.first ? '第 ' + progress.first.step + ' 步' : '尚未通过' }}</strong>
+          <small>{{
+            progress.first ? '当时已发送 ' + progress.first.sent + ' 次' : '需同时通过引擎与 KKT 检查'
+          }}</small>
+        </div>
+        <div>
+          <small>末段连续通过</small><strong>{{ progress.streak }} 步</strong>
+          <small>中途失效 {{ progress.drops }} 次 · 中继接纳 {{ frame.relayed }} 次</small>
+        </div>
       </div>
       <div class="workspace" :class="[frame.mode, { playing }]">
         <section class="panel topology">
@@ -449,10 +518,11 @@ start(defaults, true, 20)
             <h2>
               <BarChart3 />节点分配 <small>{{ unit }}</small>
             </h2>
-            <span class="state" :class="{ ok: frame.converged }"
-              ><CheckCircle2 v-if="frame.converged" /><CircleDot v-else />{{
-                frame.converged ? '已收敛' : '未收敛'
-              }}</span
+            <span
+              class="state"
+              :class="{ ok: frame.verified }"
+              title="全局协同、连续三步满足引擎停止条件且本步独立 KKT ≤ 0.001"
+              ><CheckCircle2 v-if="frame.verified" /><CircleDot v-else />{{ reason }}</span
             >
           </header>
           <div class="scroll">
@@ -544,6 +614,13 @@ start(defaults, true, 20)
             >
           </div>
           <div class="log">
+            <p v-if="frame.relay_unroutable" class="warn">
+              未找到有效期内的备用路径 {{ frame.relay_unroutable }} 次，未计入发送。
+            </p>
+            <p v-if="frame.relay_hops" class="sub">
+              中继 {{ frame.relay_hops }} 跳 · 过期 {{ frame.relay_expired }} · 已有更新
+              {{ frame.relay_superseded }} · 撤销 {{ frame.relay_canceled }}
+            </p>
             <p v-if="recovered" class="ok">{{ recovered }}</p>
             <p v-if="latestTransition" class="transition">{{ latestTransition }}</p>
             <p
@@ -570,7 +647,8 @@ start(defaults, true, 20)
         </section>
       </div>
       <footer>
-        仿真步与物理时间无对应关系。成本偏差须结合平衡误差及各簇缺口解读。发送量含逐跳中继，节省率以有效链路全发为基准。
+        仿真步与物理时间无对应关系。成本偏差须结合平衡误差及各簇缺口解读。发送量含中继逐跳尝试和重试。节省率以相同拓扑下标准
+        ADMM 的累计发送量为基准。
       </footer>
       <dialog ref="settings">
         <form @submit.prevent="applySettings">
@@ -639,18 +717,57 @@ start(defaults, true, 20)
               </select></label
             >
           </p>
+          <p>
+            <label
+              >选参方案　<select v-model="draft.profile" aria-label="选参方案">
+                <option v-for="(name, i) in profiles" :key="name" :value="i" :disabled="i > 1 && !available">
+                  {{ name }}
+                </option>
+              </select></label
+            >
+          </p>
+          <p v-if="draft.profile === 4 && available">
+            存在延迟时，最多同时尝试两条内部节点不重叠的备用路径。额外转发和重试计入发送量。
+          </p>
+          <p v-if="draft.profile > 1 && available">
+            {{
+              draft.profile > 2
+                ? '增加与节点数相同的实体链路，图和发送预算均改变。'
+                : '保持单环，采用过松弛更新。'
+            }}每步发送，适合对照实验。
+          </p>
+          <p v-else>推荐方案可能缩短最大静默时间。加速与短链路实验适用于至少 20 节点的虚拟电厂。</p>
+          <p v-if="(draft.burst || draft.profile === 4) && draft.algorithm === 2">
+            <label
+              >备用中继　<select v-model="draft.relay" aria-label="备用中继">
+                <option :value="true">启用</option>
+                <option :value="false">关闭</option>
+              </select></label
+            >
+          </p>
           <p v-if="draft.burst && draft.algorithm === 2">
             <label
-              >突发恢复　<select v-model="draft.relay" aria-label="突发恢复">
-                <option :value="true">备用路径与快速重连</option>
-                <option :value="false">仅直发（0.2）</option>
+              >重连加速　<select v-model="draft.rejoin" aria-label="重连加速">
+                <option :value="true">启用</option>
+                <option :value="false">关闭</option>
               </select></label
             >
           </p>
           <p v-if="draft.burst">良好转差概率 8%，恢复概率 24%，差状态下丢包率 95%。</p>
           <p>应用参数将开始新实验，清空本次记录。需要保留数据时请先导出。</p>
           <div class="buttons">
-            <button type="button" @click="draft = { ...defaults, scene: config.scene }">填入默认值</button
+            <button
+              type="button"
+              @click="
+                draft = {
+                  ...defaults,
+                  rejoin: true,
+                  scene: config.scene,
+                  ...(config.model ? { model: config.model, n: config.n } : {}),
+                }
+              "
+            >
+              填入默认值</button
             ><button class="primary"><Play />应用并运行</button>
           </div>
         </form>
@@ -692,7 +809,10 @@ start(defaults, true, 20)
             {{
               finished
                 ? '实验已结束，请重置后再试。'
-                : '仅作用于本地仿真，注入后推进一步。网络恢复会重设链路及节点信任，模式切换可能需要等待。'
+                : kind === 4
+                  ? '仅隔离通信，设备保留容量和需求。恢复网络会重设所有节点的信任。'
+                  : (config.stack ? '同一链路的丢包和延迟可叠加。' : '旧版回放会用新故障替换原链路配置。') +
+                    '每次推进一步。恢复网络会重置所有链路和节点信任。'
             }}
           </p>
           <div class="buttons">

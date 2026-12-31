@@ -68,27 +68,85 @@ pub fn distance(x : Array[Double], y : Array[Double]) -> Double raise Invalid {
 }
 
 ///|
+// Compensated sums preserve small signed shares when large ones cancel.
+priv struct Total {
+  mut sum : Double
+  mut correction : Double
+}
+
+///|
+fn total() -> Total {
+  { sum: 0.0, correction: 0.0, }
+}
+
+///|
+fn Total::add(self : Total, x : Double) -> Unit {
+  let next = self.sum + x
+  self.correction += if self.sum.abs() >= x.abs() {
+    self.sum - next + x
+  } else {
+    x - next + self.sum
+  }
+  self.sum = next
+}
+
+///|
+fn Total::value(self : Total) -> Double {
+  self.sum + self.correction
+}
+
+///|
+priv struct Capacity {
+  demand : Total
+  low : Total
+  high : Total
+}
+
+///|
+fn capacity() -> Capacity {
+  { demand: total(), low: total(), high: total(), }
+}
+
+///|
+fn Capacity::add(self : Capacity, n : Node) -> Unit {
+  self.demand.add(n.demand)
+  self.low.add(n.lo)
+  self.high.add(n.hi)
+}
+
+///|
+/// Only allow last-bit roundoff at the relevant boundary. No unit-sized
+/// absolute floor and no use of the optimizer's stopping tolerance.
+fn Capacity::gap(self : Capacity) -> Double {
+  let d = self.demand.value()
+  let bound = if d > self.high.value() {
+    self.high.value()
+  } else if d < self.low.value() {
+    self.low.value()
+  } else {
+    return 0.0
+  }
+  let err = d - bound
+  let roundoff = 4.440892098500626e-16 * Double::max(d.abs(), bound.abs())
+  if err.abs() <= roundoff {
+    0.0
+  } else {
+    err
+  }
+}
+
+///|
 /// Positive means shortage, negative means unavoidable surplus.
 pub fn deficit(nodes : Array[Node]) -> Double raise Invalid {
   if nodes.is_empty() {
     raise Input("empty problem")
   }
-  let mut d = 0.0
-  let mut lo = 0.0
-  let mut hi = 0.0
+  let bounds = capacity()
   for n in nodes {
     n.validate()
-    d += n.demand
-    lo += n.lo
-    hi += n.hi
+    bounds.add(n)
   }
-  if d > hi {
-    d - hi
-  } else if d < lo {
-    d - lo
-  } else {
-    0.0
-  }
+  bounds.gap()
 }
 
 ///|

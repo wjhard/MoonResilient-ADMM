@@ -35,6 +35,10 @@ pub(all) struct Frame {
   relay_hops : Int32
   relay_lost : Int32
   relayed : Int32
+  relay_unroutable : Int32
+  relay_expired : Int32
+  relay_superseded : Int32
+  relay_canceled : Int32
   sent : Int32
   received : Int32
   lost : Int32
@@ -59,16 +63,14 @@ pub(all) struct Frame {
 pub fn Engine::frame(self : Engine) -> Frame {
   let s = self.core
   let net = Array::make(s.nodes.length(), 0.0)
-  let shortage = Array::make(s.nodes.length(), 0.0)
-  let excess = Array::make(s.nodes.length(), 0.0)
+  let bounds = Array::makei(s.nodes.length(), _ => capacity())
   let mut demand = 0.0
   let mut cost = 0.0
   let nodes = Array::makei(s.nodes.length(), fn(i) {
     let n = s.nodes[i]
     let x = s.x[i]
     let cluster = self.labels[i]
-    shortage[cluster] += n.demand - n.hi
-    excess[cluster] += n.lo - n.demand
+    bounds[cluster].add(n)
     net[cluster] += x - n.demand
     demand += n.demand
     cost += n.cost(x)
@@ -128,6 +130,10 @@ pub fn Engine::frame(self : Engine) -> Frame {
     quality: self.quality,
     relay_hops: self.hops,
     relay_lost: self.hop_loss,
+    relay_unroutable: self.unroutable,
+    relay_expired: self.expired_copies,
+    relay_superseded: self.superseded,
+    relay_canceled: self.canceled,
     relayed,
     sent,
     received,
@@ -140,8 +146,8 @@ pub fn Engine::frame(self : Engine) -> Frame {
       1.0 - sent.to_double() / self.opportunities.to_double()
     },
     converged: self.good >= 3,
-    shortage: shortage.fold(init=0.0, fn(v, x) { v + Double::max(0.0, x) }),
-    excess: excess.fold(init=0.0, fn(v, x) { v + Double::max(0.0, x) }),
+    shortage: bounds.fold(init=0.0, fn(v, x) { v + Double::max(0.0, x.gap()) }),
+    excess: bounds.fold(init=0.0, fn(v, x) { v + Double::max(0.0, -x.gap()) }),
     unmet,
     surplus,
     switches: self.switches,
@@ -204,7 +210,15 @@ pub fn Engine::step(self : Engine) -> Unit raise Invalid {
       }
     }
     if l.left.fresh && l.right.fresh {
-      s.pairs[k].update(l.left.cached, l.right.cached)
+      let pair = s.pairs[k]
+      if self.relaxation == 1.0 {
+        pair.update(l.left.cached, l.right.cached)
+      } else {
+        // Relax against the last committed edge value, never a future sample.
+        let a = self.relaxation
+        let bias = (1.0 - a) * pair.z
+        pair.update(a * l.left.cached + bias, a * l.right.cached + bias)
+      }
       l.left.fresh = false
       l.right.fresh = false
     }

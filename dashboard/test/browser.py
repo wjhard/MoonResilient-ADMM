@@ -152,6 +152,24 @@ with sync_playwright() as p:
         with page.expect_download() as doc:
             click('下载报告')
         assert '独立 KKT' in doc.value.path().read_text(encoding='utf-8-sig')
+        page.set_default_timeout(20000)
+        legacy=dict(scene=2,n=33,steps=561,seed=42,loss=0,burst=False,relay=True,
+                    delay=0,threshold=0.02,heartbeat=5,algorithm=2)
+        page.get_by_label('回放文件').set_input_files({'name':'early.json','mimeType':'application/json',
+            'buffer':json.dumps({'config':legacy}).encode()})
+        expect(page.locator('.state')).to_have_text('KKT 超限')
+        assert not current()['frames'][-1]['verified']
+        for preset in ('factoryOld','factory','ringBurst','fastBurst','meshBurst','delayed','dual'):
+            page.get_by_label('复现实验').select_option(preset)
+            with page.expect_download() as info:
+                click('保存回放')
+            cmd=json.loads(info.value.path().read_text(encoding='utf8'))
+            assert cmd['schema']==1 and cmd['version']=='0.4.0'
+            assert cmd['effective']['edges']==(99 if preset.startswith('factory') else 200 if preset in ('meshBurst','delayed','dual') else 100)
+            if preset in ('factory','meshBurst','dual'):
+                expect(page.locator('.state')).to_have_text('联合通过')
+            if preset in ('factoryOld','ringBurst','delayed'):
+                expect(page.locator('.state')).not_to_have_text('联合通过')
         print('Offline build, all presets, replay, invalid import rollback and text report passed')
     browser.close()
     assert not errors,errors

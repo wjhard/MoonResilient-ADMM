@@ -127,12 +127,34 @@ pub fn Scene::recommended(
   self : Scene,
   id : Int32,
   config : @mr.Config,
+  legacy~ : Bool = false,
 ) -> @mr.Config raise @mr.Invalid {
+  let n = self.nodes.length()
   if id == 2 {
+    if !legacy && n >= 10 {
+      let hb = if n >= 45 { 1 } else { Int32::min(2, config.policy.heartbeat) }
+      return {
+        ..config,
+        rho: 0.55 * n.to_double(),
+        policy: { ..config.policy, heartbeat: hb, },
+      }
+    }
     return { ..config, rho: 5.0, }
   }
   if id == 1 || id == 8 {
     return config
+  }
+  if !legacy && (id == 0 || id == 5) && n >= 7 {
+    let base = if id == 0 { config } else { { ..config, rho: 0.25, } }
+    let tuned = base.tune_topology(n, self.edges)
+    let limit = if id == 5 && n >= 80 { 1 } else { 2 }
+    return {
+      ..tuned,
+      policy: {
+        ..tuned.policy,
+        heartbeat: Int32::min(limit, tuned.policy.heartbeat),
+      },
+    }
   }
   if self.nodes.length() >= 10 {
     let base = if id == 0 { config } else { { ..config, rho: 0.25, } }

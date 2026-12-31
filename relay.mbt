@@ -17,6 +17,7 @@ fn Engine::alternate(
   avoid : Int32,
   src : Int32,
   dst : Int32,
+  exclude? : Array[Mail],
 ) -> Array[Mail] {
   let n = self.online.length()
   let adj : Array[Array[(Int32, Mail)]] = Array::makei(n, _ => [])
@@ -24,6 +25,14 @@ fn Engine::alternate(
     if k != avoid && self.active[k] {
       adj[l.edge.a].push((l.edge.b, l.left))
       adj[l.edge.b].push((l.edge.a, l.right))
+    }
+  }
+  // Block internal vertices of the first detour. Its first source is shared.
+  if exclude is Some(route) {
+    for m in route {
+      if m.source != src {
+        adj[m.source].clear()
+      }
     }
   }
   let queue = [src]
@@ -64,11 +73,18 @@ fn Engine::replicate(self : Engine, k : Int32, m : Mail) -> Unit {
   let l = self.links[k]
   let t = self.clock
   let dst = if l.edge.a == m.source { l.edge.b } else { l.edge.a }
+  // For explicitly provisioned diversity start before the worst-case lag.
+  // This decision uses the cache timestamp and configured lag, never a draw.
+  let threshold = if self.multipath && l.channel.delay > 0 {
+    self.cfg.policy.heartbeat + l.channel.delay / 2
+  } else {
+    self.cfg.policy.heartbeat + l.channel.delay
+  }
   if !self.relay ||
     self.cfg.algorithm != Adaptive ||
-    l.channel.good_bad <= 0.0 ||
+    (!self.multipath && l.channel.good_bad <= 0.0) ||
     m.last != t ||
-    t - m.stamp <= self.cfg.policy.heartbeat + l.channel.delay ||
+    t - m.stamp <= threshold ||
     t - m.last_copy < 2 {
     return
   }
@@ -82,6 +98,7 @@ fn Engine::replicate(self : Engine, k : Int32, m : Mail) -> Unit {
     }
   }
   if route.is_empty() {
+    self.unroutable += 1
     return
   }
   m.last_copy = t
@@ -92,6 +109,25 @@ fn Engine::replicate(self : Engine, k : Int32, m : Mail) -> Unit {
     value: m.advertised,
   }
   self.flights.push({ target: m, packet, route, next: 0, due: t + 1, })
+  if self.multipath && l.channel.delay > 0 {
+    let backup = match self.backups.get(key) {
+      Some(path) => path
+      None => {
+        let path = self.alternate(k, m.source, dst, exclude=route)
+        self.backups[key] = path
+        path
+      }
+    }
+    if !backup.is_empty() {
+      self.flights.push({
+        target: m,
+        packet,
+        route: backup,
+        next: 0,
+        due: t + 1,
+      })
+    }
+  }
 }
 
 ///|
@@ -101,8 +137,12 @@ fn Engine::forward(self : Engine) -> Unit {
   let t = self.clock
   self.flights.retain(fn(f) {
     let packet = f.packet
-    if t - packet.sent > Int32::min(12, self.cfg.policy.ttl) ||
-      f.target.accepted >= packet.seq {
+    if t - packet.sent > Int32::min(12, self.cfg.policy.ttl) {
+      self.expired_copies += 1
+      return false
+    }
+    if f.target.accepted >= packet.seq {
+      self.superseded += 1
       return false
     }
     if t < f.due {

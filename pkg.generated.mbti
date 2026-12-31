@@ -11,7 +11,7 @@ pub fn clean() -> Channel
 
 pub fn components(Int32, Array[Edge]) -> Array[Int32] raise Invalid
 
-pub fn create(Array[Node], Array[Edge], config? : Config, relay? : Bool) -> Engine raise Invalid
+pub fn create(Array[Node], Array[Edge], config? : Config, relay? : Bool, rejoin? : Bool, multipath? : Bool, relaxation? : Double) -> Engine raise Invalid
 
 pub fn defaults() -> Config
 
@@ -80,6 +80,7 @@ pub(all) struct Edge {
 pub struct Engine {
   // private fields
 }
+pub fn Engine::adjust_link(Self, Edge, delay? : Int32, loss? : Double) -> Unit raise Invalid
 pub fn Engine::audit(Self) -> Array[String]
 pub fn Engine::configure(Self, Edge, Channel, enabled? : Bool) -> Unit raise Invalid
 pub fn Engine::frame(Self) -> Frame
@@ -103,6 +104,10 @@ pub(all) struct Frame {
   relay_hops : Int32
   relay_lost : Int32
   relayed : Int32
+  relay_unroutable : Int32
+  relay_expired : Int32
+  relay_superseded : Int32
+  relay_canceled : Int32
   sent : Int32
   received : Int32
   lost : Int32

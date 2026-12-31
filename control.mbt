@@ -61,11 +61,20 @@ fn Link::quality(self : Link) -> Double {
 ///|
 pub struct Engine {
   priv relay : Bool
+  priv rejoin : Bool
+  priv multipath : Bool
+  priv backups : Map[(Int32, Int32), Array[Mail]]
+  priv relaxation : Double
+  priv mut connected : Bool
   priv routes : Map[(Int32, Int32), Array[Mail]]
   priv flights : Array[Flight]
   priv mut fast_until : Int32
   priv mut hops : Int32
   priv mut hop_loss : Int32
+  priv mut unroutable : Int32
+  priv mut expired_copies : Int32
+  priv mut superseded : Int32
+  priv mut canceled : Int32
   priv core : Solver
   priv cfg : Config
   priv links : Array[Link]
@@ -93,10 +102,16 @@ pub fn create(
   edges : Array[Edge],
   config? : Config,
   relay~ : Bool = true,
+  rejoin? : Bool,
+  multipath~ : Bool = false,
+  relaxation~ : Double = 1.0,
 ) -> Engine raise Invalid {
   let c = match config {
     Some(manual) => manual
     None => defaults().for_network(nodes.length(), edges)
+  }
+  if !relaxation.is_finite() || relaxation <= 0.0 || relaxation >= 2.0 {
+    raise Input("relaxation outside (0, 2)")
   }
   let p = c.policy
   c.channel.validate()
@@ -140,11 +155,20 @@ pub fn create(
   {
     core,
     relay,
+    rejoin: rejoin.unwrap_or(relay),
+    multipath,
+    backups: Map([]),
+    relaxation,
+    connected: labels.all(i => i == 0),
     routes: Map([]),
     flights: [],
     fast_until: 0,
     hops: 0,
     hop_loss: 0,
+    unroutable: 0,
+    expired_copies: 0,
+    superseded: 0,
+    canceled: 0,
     cfg: c,
     links,
     online: Array::make(n, true),
@@ -191,6 +215,28 @@ pub fn Engine::configure(
       self.record(
         "link \{edge.a}/\{edge.b} enabled=\{enabled} delay=\{channel.delay} loss=\{channel.loss}",
       )
+      return
+    }
+  }
+  raise Input("unknown link")
+}
+
+///|
+/// Change one or both properties without re-enabling a disconnected link.
+pub fn Engine::adjust_link(
+  self : Engine,
+  edge : Edge,
+  delay? : Int32,
+  loss? : Double,
+) -> Unit raise Invalid {
+  for l in self.links {
+    if l.edge == edge || (l.edge.a == edge.b && l.edge.b == edge.a) {
+      let updated = {
+        ..l.channel,
+        delay: delay.unwrap_or(l.channel.delay),
+        loss: loss.unwrap_or(l.channel.loss),
+      }
+      self.configure(edge, updated, enabled=l.enabled)
       return
     }
   }
@@ -306,7 +352,7 @@ fn Engine::sense(self : Engine) -> Unit raise Invalid {
     }
     // For two probe windows after a burst outage, refresh the entire active graph.
     // A reset changes the local prices of neighbors beyond the rejoining edge.
-    if self.relay && l.timeout && up && !expired && l.channel.good_bad > 0.0 {
+    if self.rejoin && l.timeout && up && !expired && l.channel.good_bad > 0.0 {
       self.fast_until = t + 2 * l.left.wire.history.length()
     }
     l.timeout = expired
@@ -321,8 +367,12 @@ fn Engine::sense(self : Engine) -> Unit raise Invalid {
   } else {
     q / self.links.length().to_double()
   }
-  let physical = components(self.online.length(), live)
-  let connected = physical.all(i => i == 0)
+  // Link availability is the only input to physical connectivity.
+  // The effective graph below also depends on controller decisions.
+  if changed {
+    self.connected = components(self.online.length(), live).all(i => i == 0)
+  }
+  let connected = self.connected
   let elapsed = t - self.changed >= c.dwell
   let forced = live.is_empty() ||
     (
@@ -389,24 +439,22 @@ fn Engine::sense(self : Engine) -> Unit raise Invalid {
     // The supervisor already computes component feasibility for telemetry.
     // A long infeasible island can carry unbounded price state into a merge.
     if !touched.is_empty() {
+      self.canceled += self.flights.length()
       self.flights.clear()
       self.routes.clear()
+      self.backups.clear()
       let flagged = Array::make(self.labels.length(), false)
       for id in touched {
         flagged[id] = true
       }
-      let shortfall = Array::make(self.labels.length(), 0.0)
-      let excess = Array::make(self.labels.length(), 0.0)
+      let bounds = Array::makei(self.labels.length(), _ => capacity())
       for i, n in self.core.nodes {
         let id = self.labels[i]
-        shortfall[id] += n.demand - n.hi
-        excess[id] += n.lo - n.demand
+        bounds[id].add(n)
       }
       for k, l in self.links {
         let id = self.labels[l.edge.a]
-        if self.active[k] &&
-          flagged[id] &&
-          (shortfall[id] > 0.0 || excess[id] > 0.0) {
+        if self.active[k] && flagged[id] && bounds[id].gap() != 0.0 {
           self.reset_edge(k)
         }
       }

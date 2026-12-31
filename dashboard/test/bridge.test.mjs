@@ -10,7 +10,7 @@ function advance(r, count) {
 
 test('a JS session follows two MoonBit solvers on the same seeded channel', () => {
   const r = createRun(defaults)
-  const f = advance(r, 300)
+  const f = advance(r, defaults.steps)
   assert.equal(f.converged, true)
   assert.equal(f.standard.converged, true)
   assert.equal(f.standard.sent, 2 * defaults.steps * defaults.n)
@@ -22,7 +22,7 @@ test('a JS session follows two MoonBit solvers on the same seeded channel', () =
   assert.deepEqual(f, r.advance())
   assert.throws(() => r.inject(3, 0, 1))
   const replay = createRun(defaults)
-  assert.deepEqual(advance(replay, 300), f)
+  assert.deepEqual(advance(replay, defaults.steps), f)
 })
 
 test('edge overload and industrial quarantine remain visible across the JS boundary', () => {

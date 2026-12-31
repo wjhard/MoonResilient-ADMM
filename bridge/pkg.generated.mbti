@@ -2,7 +2,13 @@
 package "wjhard/moonresilient-admm/bridge"
 
 // Values
+pub fn edit_run(Session?, Int32, Int32, Int32, Double) -> Unit
+
 pub fn fault(Int32, Int32, Int32, Double) -> Unit
+
+pub fn open_run(Int32, Int32, Int32, Double, Int32, Double, Int32, Int32, Bool, String, Bool, Bool, Int32, Bool) -> Session?
+
+pub fn read_run(Session?, Bool) -> String
 
 pub fn reset(Int32, Int32, Int32, Double, Int32, Double, Int32, Int32) -> String
 
@@ -15,6 +21,9 @@ pub fn tick() -> String
 // Errors
 
 // Types and methods
+pub struct Session {
+  // private fields
+}
 
 // Type aliases
 

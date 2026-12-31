@@ -1,14 +1,14 @@
-# Library reference · 0.3.0
+# Library reference · 0.4.0
 
 The root package is `wjhard/moonresilient-admm`. Use an explicit `@mr` alias. [Generated signatures](../pkg.generated.mbti) reflect the installed compiler. The library has no browser, Node, MATLAB or Python dependency.
 
 ## Use from a second module
 
-Create a parent directory containing the library in `MoonResilient` and your module in `consumer`. In the parent `moon.work` set `members = ["MoonResilient", "consumer"]`. In `consumer/moon.mod` use the following dependency. The workspace resolves it locally. There is no registry release.
+Create a parent directory containing the library in `MoonResilient` and your module in `consumer`. In the parent `moon.work` set `members = ["MoonResilient", "consumer"]`. In `consumer/moon.mod` use the following dependency. The workspace resolves it locally. This example resolves the workspace dependency.
 
 ```text
 name = "example/probe"
-import { "wjhard/moonresilient-admm@0.3.0" }
+import { "wjhard/moonresilient-admm@0.4.0" }
 ```
 
 In `consumer/moon.pkg` declare the root package. For numerical verification also import `"wjhard/moonresilient-admm/verification" @verify`.
@@ -46,7 +46,7 @@ fn main {
 | `norm(x)`, `distance(x,y)` | Euclidean norm for finite, scaled inputs. Distance rejects size mismatch and nonfinite result. Raw norm and cost propagate IEEE overflow. |
 | `Edge`, `ring(n)` | Node ID is its zero-based index in the array. Each undirected `{a,b}` appears once. Empty and singleton rings have no edge. The two-node ring has one. |
 | `components(n,edges)` | Returns the lowest ID in the component of each vertex. Rejects invalid IDs, loops and parallel edges. Empty graph returns an empty array. |
-| `create(nodes,edges,config?,relay?)` | Copies local records and constructs an engine. Pass all potential edges at creation. Enable or disable them later. To change node membership or coefficients, construct another engine. |
+| `create(nodes,edges,config?,relay?,rejoin?,multipath?,relaxation?)` | Copies local records and constructs an engine. Pass all potential edges at creation. Enable or disable them later. To change node membership or coefficients, construct another engine. |
 
 ## Configuration
 
@@ -68,7 +68,7 @@ Start with `@mr.defaults()` and update fields using record spread. Time is a dis
 
 Span is n−1 on a path and floor(n/2) on a cycle. The initial penalty is multiplied by 1.4 × min(100, span). Heartbeat caps are 2 for spans 20–79 and 1 from 80. The heuristic assumes comparable coefficient scales. Do not tune a previously scaled configuration.
 
-Pass `relay=false` to disable burst copies and the post-timeout full-rate interval. Both features apply only to Adaptive on channels with positive `good_bad`. A timed-out burst link returning to service triggers 48 full-rate ticks across the active graph.
+Pass `relay=false` to disable burst copies and the post-timeout full-rate interval. With the default options both features apply only to Adaptive on channels with positive `good_bad`. Explicit `rejoin` and `multipath` settings are described below. A timed-out burst link returning to service triggers 48 full-rate ticks across the active graph.
 
 `Node::local_price(rho,degree,sum)` accepts a positive active degree and the sum of signed incident terms. `pair_step(u,own,remote)` returns the new edge price and signed dual for one endpoint. The TCP example uses both primitives. The caller must establish message order and freshness before applying a pair update.
 
@@ -81,6 +81,15 @@ Pass `relay=false` to disable burst copies and the post-timeout full-rate interv
 - `step,mode,switches,quality,events,resyncs,blocked,streak` describe the clock and supervisor. Resyncs count supervisor transitions that invalidate the stop streak. Blocked counts active directions lacking a sufficiently recent post-epoch price. Streak counts consecutive qualifying ticks. Mode values are Global, Local and Autonomous. `primal,dual,balance,cost,demand,converged` describe the optimization. `unmet,surplus` sum the respective component imbalances. `shortage,excess` use capacity bounds. The former include transient error, the latter measure structural infeasibility.
 - `sent` and `lost` include relay hops and retries. `relay_hops` and `relay_lost` isolate that cost. `received` counts end-to-end acceptances, including `relayed` copies. `stale` counts rejected/flushed mailbox packets. These counters do not form a packet conservation equation when relaying is active. `latency` averages accepted delays. `saving` is one minus attempts divided by active directed transmission opportunities, zero before any opportunity. It may be negative with relays. The [paired comparison](RESULTS_030.md) uses the actual Standard send count.
 - `@verify.solve(nodes)` returns `x,cost,price,kkt`. `@verify.kkt(nodes,x,price)` checks box limits, balance and marginal costs with the correct bound signs. An invalid argument returns positive infinity. Use after the run.
+
+## 0.4 options
+
+Import the scenarios package as `@sc` to use the workbench settings. With `let s = try! @sc.plant(100)`, construct `let p = try! s.plan(0, @mr.defaults(), @sc.Balanced)` and `let engine = try! p.start()`. Legacy keeps the old scene settings. Intensive keeps the ring and updates every tick. Shortcuts and Diverse add an undirected edge from each node to its neighbor at offset floor(sqrt(n)). Those three experiments require a plant ring of at least 20 nodes. Inspect `p.scene.edges`, `p.config`, `p.relaxation` and `p.multipath` before comparing results.
+
+- `create` accepts optional `relaxation` in (0,2), default 1. The update of a fresh pair uses α times each cached price plus (1−α) times the last committed edge value. The live residual continues to use the actual price. The independent verifier is never called by the engine. `run(early=true)` tests the engine flag alone.
+- `relay` controls forwarding. `rejoin` controls the temporary full rate after a burst timeout and defaults to the value of relay. Explicit `multipath=true` permits replication on independent-loss channels and a second internally disjoint detour under delay. The two routes carry the original sequence and creation tick. A cut clears both route caches.
+- `relay_unroutable` counts eligible attempts without any feasible detour. The in-flight counters `relay_expired`, `relay_superseded` and `relay_canceled` describe expiry, arrival of an equal or newer price and removal after topology changes. They exclude later mailbox rejections.
+- `adjust_link` changes loss and/or delay without resetting other fields or enabling a disabled link. `configure` still replaces the entire channel. Capacity checks use compensated sums and a rounding allowance of two binary64 machine epsilons times the larger absolute total at the relevant bound.
 
 ## Failure handling
 

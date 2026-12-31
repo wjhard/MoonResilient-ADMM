@@ -2,6 +2,7 @@
 package "wjhard/moonresilient-admm/scenarios"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitlang/core/json",
   "wjhard/moonresilient-admm",
 }
@@ -30,6 +31,23 @@ pub fn storage(Array[Double], Double) -> Scene raise @moonresilient-admm.Invalid
 // Errors
 
 // Types and methods
+pub(all) struct Plan {
+  scene : Scene
+  config : @moonresilient-admm.Config
+  relaxation : Double
+  multipath : Bool
+}
+pub fn Plan::start(Self, relay? : Bool, rejoin? : Bool) -> @moonresilient-admm.Engine raise @moonresilient-admm.Invalid
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Profile {
+  Legacy
+  Balanced
+  Intensive
+  Shortcuts
+  Diverse
+}
+
 #derive(@json.ToJson)
 pub(all) struct Scene {
   nodes : Array[@moonresilient-admm.Node]
@@ -37,7 +55,8 @@ pub(all) struct Scene {
   unit : String
 }
 pub fn Scene::cut(Self, @moonresilient-admm.Engine, all~ : Bool) -> Unit raise @moonresilient-admm.Invalid
-pub fn Scene::recommended(Self, Int32, @moonresilient-admm.Config) -> @moonresilient-admm.Config raise @moonresilient-admm.Invalid
+pub fn Scene::plan(Self, Int32, @moonresilient-admm.Config, Profile) -> Plan raise @moonresilient-admm.Invalid
+pub fn Scene::recommended(Self, Int32, @moonresilient-admm.Config, legacy? : Bool) -> @moonresilient-admm.Config raise @moonresilient-admm.Invalid
 
 // Type aliases
 

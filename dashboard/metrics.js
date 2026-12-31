@@ -17,7 +17,7 @@ export const faults = [
   '链路延迟',
   '链路丢包',
   '链路中断',
-  '节点离线',
+  '节点通信隔离',
   '异常上报',
   '网络分裂',
   '全部断开',
@@ -33,7 +33,9 @@ export const defaults = {
   threshold: 0.02,
   heartbeat: 5,
   algorithm: 2,
-  steps: 300,
+  steps: 600,
+  profile: 1,
+  stack: true,
 }
 export const pct = (x, d = 1) => (100 * x).toFixed(d) + '%'
 export const fmt = (x, d = 2) => (x !== 0 && Math.abs(x) < 10 ** -d ? x.toExponential(2) : x.toFixed(d))
@@ -53,6 +55,8 @@ export const seriesMeta = {
   relay_hops: '中继跳数',
   dual: '对偶残差',
   gap: '成本偏差',
+  kkt: '独立 KKT 误差',
+  max_node_error: '最大节点分配偏差',
 }
-export const comparable = (key) => key !== 'gap'
+export const comparable = (key) => !['gap', 'kkt', 'max_node_error'].includes(key)
 export const logScale = (key) => !['sent', 'relay_hops', 'cost'].includes(key)

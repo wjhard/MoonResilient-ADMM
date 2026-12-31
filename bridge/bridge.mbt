@@ -1,12 +1,15 @@
 ///|
-priv struct Session {
-  scene : @sc.Scene
-  viewer : @mr.Engine
-  baseline : @mr.Engine
-  reference : Double
-  price : Double
-  config : @mr.Config
-  channel : @mr.Channel
+pub struct Session {
+  priv scene : @sc.Scene
+  priv viewer : @mr.Engine
+  priv baseline : @mr.Engine
+  priv reference : Double
+  priv price : Double
+  priv config : @mr.Config
+  priv channel : @mr.Channel
+  priv reference_x : Array[Double]
+  priv relaxation : Double
+  priv stack : Bool
 }
 
 ///|
@@ -22,6 +25,12 @@ fn Session::snapshot(self : Session) -> String {
   obj["kkt"] = Json::number(
     @verify.kkt(self.scene.nodes, f.nodes.map(n => n.x), self.price),
   )
+  let mut node_error = 0.0
+  for n in f.nodes {
+    node_error = Double::max(node_error, (n.x - self.reference_x[n.id]).abs())
+  }
+  obj["max_node_error"] = Json::number(node_error)
+  obj["relaxation"] = Json::number(self.relaxation)
   obj["rho"] = Json::number(self.config.rho)
   obj["heartbeat"] = @json.to_json(self.config.policy.heartbeat)
   obj["gap"] = Json::number((f.cost - self.reference).abs())
@@ -117,6 +126,34 @@ pub fn session(
   raw : String,
   relay : Bool,
 ) -> String {
+  let handle = open_run(
+    scene, n, seed, loss, delay, threshold, heartbeat, algorithm, burst, raw, relay,
+    relay, 0, false,
+  )
+  guard handle is Some(s) else { return "invalid" }
+  sessions.clear()
+  sessions.push(s)
+  s.snapshot()
+}
+
+///|
+#export_name("openRun")
+pub fn open_run(
+  scene : Int32,
+  n : Int32,
+  seed : Int32,
+  loss : Double,
+  delay : Int32,
+  threshold : Double,
+  heartbeat : Int32,
+  algorithm : Int32,
+  burst : Bool,
+  raw : String,
+  relay : Bool,
+  rejoin : Bool,
+  profile : Int32,
+  stack : Bool,
+) -> Session? {
   let s = try {
     if scene == 8 {
       custom_scene(raw)
@@ -124,10 +161,10 @@ pub fn session(
       @sc.scene(scene, n)
     }
   } catch {
-    _ => return "invalid"
+    _ => return None
   }
   if s.nodes.length() != n {
-    return "invalid"
+    return None
   }
   let mode : @mr.Algorithm = match algorithm {
     0 => Standard
@@ -139,51 +176,101 @@ pub fn session(
   } else {
     { ..@mr.clean(), loss, delay, }
   }
-  let config = try! s.recommended(scene, {
-    ..@mr.defaults(),
-    algorithm: mode,
-    channel,
-    seed,
-    policy: { ..@mr.policy(), threshold, heartbeat, },
-  })
-  let viewer = try! @mr.create(s.nodes, s.edges, config~, relay~)
-  let baseline = try! @mr.create(s.nodes, s.edges, config={
+  let selected = match profile {
+    0 => @sc.Legacy
+    1 => @sc.Balanced
+    2 => @sc.Intensive
+    3 => @sc.Shortcuts
+    4 => @sc.Diverse
+    _ => return None
+  }
+  let plan = s.plan(
+    scene,
+    {
+      ..@mr.defaults(),
+      algorithm: mode,
+      channel,
+      seed,
+      policy: { ..@mr.policy(), threshold, heartbeat, },
+    },
+    selected,
+  ) catch {
+    _ => return None
+  }
+  let config = plan.config
+  let graph = plan.scene
+  let viewer = plan.start(relay~, rejoin~) catch { _ => return None }
+  let baseline = @mr.create(graph.nodes, graph.edges, config={
     ..config,
     algorithm: Standard,
-  })
-  let solution = @verify.solve(s.nodes) catch { _ => return "invalid" }
-  sessions.clear()
-  sessions.push({
-    scene: s,
+  }) catch {
+    _ => return None
+  }
+  let solution = @verify.solve(graph.nodes) catch { _ => return None }
+  Some({
+    scene: graph,
     viewer,
     baseline,
     reference: solution.cost,
+    reference_x: solution.x,
     price: solution.price,
     config,
     channel,
+    relaxation: plan.relaxation,
+    stack,
   })
-  sessions[0].snapshot()
+}
+
+///|
+/// The JS owner holds this handle. A failed replay cannot replace a running pair.
+#export_name("readRun")
+pub fn read_run(handle : Session?, advance : Bool) -> String {
+  guard handle is Some(s) else { return "invalid" }
+  if advance {
+    try! s.viewer.step()
+    try! s.baseline.step()
+  }
+  s.snapshot()
 }
 
 ///|
 #export_name("tick")
 pub fn tick() -> String {
-  let s = sessions[0]
-  try! s.viewer.step()
-  try! s.baseline.step()
-  s.snapshot()
+  read_run(Some(sessions[0]), true)
 }
 
 ///|
 #export_name("fault")
 pub fn fault(kind : Int32, a : Int32, b : Int32, value : Double) -> Unit {
-  let s = sessions[0]
+  edit_run(Some(sessions[0]), kind, a, b, value)
+}
+
+///|
+#export_name("editRun")
+pub fn edit_run(
+  handle : Session?,
+  kind : Int32,
+  a : Int32,
+  b : Int32,
+  value : Double,
+) -> Unit {
+  guard handle is Some(s) else { return }
   let link : @mr.Edge = { a, b, }
   for e in [s.viewer, s.baseline] {
     match kind {
       0 => e.restore()
-      1 => try! e.configure(link, { ..s.channel, delay: value.to_int(), })
-      2 => try! e.configure(link, { ..s.channel, loss: value, })
+      1 =>
+        if s.stack {
+          try! e.adjust_link(link, delay=value.to_int())
+        } else {
+          try! e.configure(link, { ..s.channel, delay: value.to_int(), })
+        }
+      2 =>
+        if s.stack {
+          try! e.adjust_link(link, loss=value)
+        } else {
+          try! e.configure(link, { ..s.channel, loss: value, })
+        }
       3 => try! e.configure(link, s.channel, enabled=false)
       4 => try! e.set_online(a, false)
       5 => try! e.report(a, s.scene.nodes[a].hi + 1.0)

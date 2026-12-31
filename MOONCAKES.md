@@ -2,6 +2,10 @@
 
 Native MoonBit simulation of distributed resource allocation on sparse graphs with delay, loss, partition and recovery. Each node owns its quadratic cost, bounds and demand share. The optimization problem has one scalar resource balance.
 
+## Plans in 0.4
+
+The scenarios package offers Legacy and Balanced settings for the built-in models. For the plant ring, Intensive uses relaxed pair updates and sends every tick. Shortcuts and Diverse require extra physical connections. Each option has a different communication cost. The engine stop flag checks residuals, balance and cache freshness. Use the verification package separately for an independent KKT check.
+
 ## Import
 
 In your moon.pkg file use an explicit alias.
