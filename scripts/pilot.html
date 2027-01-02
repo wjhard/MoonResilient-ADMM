@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MoonResilient · 双机监测</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f6fa;color:#102939;margin:0;font-family:"Microsoft YaHei",sans-serif}main{max-width:1100px;margin:auto;padding:4vw 3vw}header,footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}b{color:#11776c}h1{font-size:clamp(22px,3vw,35px);margin:24px 0 12px}small,p,footer{color:#576b7a;font-size:14px;line-height:1.8}section,.stats>div{background:white;border:1px solid #dbe5ea;padding:20px;border-radius:13px}section{margin:16px 0}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:12px}strong{display:block;font:600 26px/1.8 Consolas,monospace}canvas{width:100%;height:230px}progress{width:100%;accent-color:#11776c;height:8px;margin:8px 0 20px}#id{overflow-wrap:anywhere}#alloc{font-family:Consolas,monospace;color:#127268;font-size:19px}i{color:#b45a21;font-style:normal}
+</style>
+<main>
+<header><b>MoonResilient-ADMM　/　0.7.0</b><small id="id">本机监测</small></header>
+<h1 id="stage">等待首条有效响应</h1>
+<small id="info">运行期间保持本页与 progress.js 位于同一目录</small>
+<progress id="bar" max="100" value="0"></progress>
+<div class="stats" id="stats"></div>
+<section><header><b>最近 120 轮耗时 · 毫秒</b><small id="high"></small></header><canvas id="chart"></canvas><footer>横轴按提交先后排列<i>橙色圆点表示该轮发生过重试</i></footer></section>
+<section><header><b>当前资源分配</b><span id="alloc"></span></header><p id="residual"></p></section>
+<footer id="bottom">启动 A 端后本页自动刷新</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const names={clean:'无注入',early:'收敛前漏答与延迟',burst:'连续漏答',initial:'初始分配','demand-up':'需求上调',derate:'容量下降',restore:'恢复容量',join:'节点加入',leave:'节点暂退',rejoin:'节点重新加入',endurance:'持续运行'}
+const modes={text:'文本对照',binary:'二进制 · 原计时',lan:'二进制 · 快速计时',guard:'二进制 · 抖动保护'}
+let refresh
+function draw(){
+ const d=window.progress
+ if(!d)return
+ const r=d.row,s=d.stage
+ const finished=r.done&&r.slot+1===d.total
+ el('id').textContent=d.id+'  ·  '+(d.loop?'本机回环':'双机 UDP')
+ el('stage').textContent=(r.slot+1)+' / '+d.total+'　'+names[s.profile]+'　'+modes[s.mode]
+ el('info').textContent=s.n+' 个逻辑节点　·　总需求 '+s.demand+'　·　'+r.round+' / '+s.limit+' 轮　·　'+(finished?'A 端记录结束，请核对 B 端记录':'读取最近一次采样')
+ el('bar').value=100*(r.slot+(r.done?1:r.round/s.limit))/d.total
+ const root=el('stats'); root.replaceChildren()
+ for(const [title,val] of [['累计提交轮数',d.count],['A 端累计发送 / KiB',(d.totals.bytes/1024).toFixed(1)],['累计重试次数',d.totals.retries],['当前超时 / ms',d.rto]]){
+  const card=document.createElement('div'),v=document.createElement('strong')
+  v.textContent=val;card.append(title,v);root.append(card)
+ }
+ el('alloc').textContent=r.x.map(x=>x.toFixed(5)).join('  /  ')
+ el('residual').textContent='原始残差 '+r.primal.toExponential(3)+'　·　对偶残差 '+r.dual.toExponential(3)+'　·　供需差 '+r.balance.toExponential(3)
+ const c=el('chart'),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight
+ c.width=w*2;c.height=h*2;ctx.scale(2,2)
+ const peak=Math.max(...d.recent.map(a=>a[1]),0.01)
+ el('high').textContent='峰值 '+peak.toFixed(2)+' ms'
+ ctx.font='12px Consolas'
+ for(let i=0;i<=4;i++){
+  const y=16+i*(h-32)/4
+  ctx.fillStyle='#5a6e7d';ctx.fillText((peak*(4-i)/4).toFixed(1),0,y+3)
+  ctx.fillStyle='#e4ecee';ctx.fillRect(56,y,w-60,1)
+ }
+ const points=d.recent.map((a,i)=>[56+(w-62)*i/Math.max(1,d.recent.length-1),h-16-a[1]*(h-32)/peak,a[4]])
+ ctx.beginPath();ctx.strokeStyle='#127f78';ctx.lineWidth=2
+ points.forEach(([x,y])=>ctx.lineTo(x,y));ctx.stroke()
+ for(const [x,y,n] of points)if(n>1){ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fillStyle='#b45a21';ctx.fill()}
+ el('bottom').textContent='累计未接纳 '+d.rejected+' 份响应　·　图表为 A 端读数，双端核验结果以审计文件为准'
+ if(finished)clearInterval(refresh)
+}
+function read(){
+ const s=document.createElement('script')
+ s.src='progress.js?'+Date.now();s.onload=()=>{draw();s.remove()};s.onerror=()=>s.remove();document.body.append(s)
+}
+window.onresize=draw;refresh=setInterval(read,1000);read()
+</script>
+</html>

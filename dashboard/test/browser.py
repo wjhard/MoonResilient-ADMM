@@ -165,7 +165,7 @@ with sync_playwright() as p:
             with page.expect_download() as info:
                 click('保存回放')
             cmd=json.loads(info.value.path().read_text(encoding='utf8'))
-            assert cmd['schema']==1 and cmd['version']=='0.6.0'
+            assert cmd['schema']==1 and cmd['version']=='0.7.0'
             assert cmd['effective']['edges']==(99 if preset.startswith('factory') else 300 if preset in ('triangles','reserve','cascade','historicCascade','reroute') else 200 if preset in ('meshBurst','delayed','dual','diverse','budget','economy','historicBudget','historicEconomy') else 100)
             if preset in ('factory','meshBurst','dual'):
                 expect(page.locator('.state')).to_have_text('联合通过')

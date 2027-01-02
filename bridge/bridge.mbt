@@ -1,15 +1,15 @@
 ///|
-pub struct Session {
-  priv scene : @sc.Scene
-  priv viewer : @mr.Engine
-  priv baseline : @mr.Engine
-  priv reference : Double
-  priv price : Double
-  priv config : @mr.Config
-  priv channel : @mr.Channel
-  priv reference_x : Array[Double]
-  priv relaxation : Double
-  priv stack : Bool
+struct Session {
+  scene : @sc.Scene
+  viewer : @mr.Engine
+  baseline : @mr.Engine
+  reference : Double
+  price : Double
+  config : @mr.Config
+  channel : @mr.Channel
+  reference_x : Array[Double]
+  relaxation : Double
+  stack : Bool
 }
 
 ///|

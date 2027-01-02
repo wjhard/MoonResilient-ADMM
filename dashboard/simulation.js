@@ -1,7 +1,7 @@
 import { openRun, readRun, editRun } from './engine.js'
 import { defaults, scenes, algorithms, units } from './metrics.js'
 
-export const version = '0.6.0'
+export const version = '0.7.0'
 export const limitBytes = 128 * 1024 * 1024
 export const profiles = [
   '0.3 兼容',
@@ -158,6 +158,7 @@ export function replay(data) {
     check(
       data.schema === 1 &&
         (data.version === version ||
+          (data.version === '0.6.0' && int(data.config?.profile, 0, 10)) ||
           (data.version === '0.5.1' && int(data.config?.profile, 0, 9)) ||
           (data.version === '0.5.0' && int(data.config?.profile, 0, 8)) ||
           (data.version === '0.4.0' && int(data.config?.profile, 0, 4))),

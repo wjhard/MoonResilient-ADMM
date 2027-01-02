@@ -1,5 +1,11 @@
 # Change log
 
+## 0.7.0 · development
+
+- Add atomic `Engine::redispatch` and the irrigation example. Engine and Session now use abstract declarations with their existing external methods.
+- Compare text and full-precision binary UDP frames, replay timing on archived logs, and test dynamic stopping, logical membership changes and early faults. Keep the original single and paired experiments separately runnable.
+- Export a live local monitor, offline paired report and CSVs. Continue to accept 0.6.0 workbench recipes.
+
 ## 0.6.0 · development
 
 - Add opt-in Reroute to forward around a stalled final link under the Cascade hop cap. Replace superseded pending retries on the same branch. Keep Cascade behaviour on independent links.

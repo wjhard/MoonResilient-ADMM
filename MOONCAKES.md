@@ -2,6 +2,10 @@
 
 Native MoonBit simulation of distributed resource allocation on sparse graphs with delay, loss, partition and recovery. Each node owns its quadratic cost, bounds and demand share. The optimization problem has one scalar resource balance.
 
+## Changing demand in 0.7.0
+
+Use `engine.redispatch(nodes)` with one updated node per existing index. Invalid or infeasible updates raise `Invalid` and leave the previous state intact. A valid change projects the last allocations into the new bounds, clears in-flight prices and resets edge variables. It preserves the topology, channel state, clock and cumulative counters. Call `step` or `run` to obtain fresh residuals. Run `moon run examples/dynamic_irrigation --target js` in the source tree to see how three pumps share a changing flow target. UDP test utilities are distributed separately from the library.
+
 ## Last-hop bypass in 0.6.0
 
 On Adaptive plant rings of at least 20 nodes, Reroute can forward a validated quote around a stalled final link. It uses the same 3n edges and n forwarding attempts per tick as Cascade. A newer quote can replace a pending retry on the same branch. The original timestamp and lifetime still apply. This opt-in policy uses the configured burst model, simulated probe history and shared cache ages. On independent channels it follows Cascade. Count every hop in `sent` when comparing traffic.

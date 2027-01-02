@@ -1,0 +1,6 @@
+import {
+  "wjhard/moonresilient-admm" @mr,
+  "moonbitlang/core/json",
+}
+
+pkgtype(kind: "executable")

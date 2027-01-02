@@ -174,6 +174,7 @@ test('rerouting keeps the Cascade edge budget and reports stale retries separate
   assert.ok(r.frames.every((f, i) => !i || f.relay_hops - r.frames[i - 1].relay_hops <= 100))
   assert.match(sim.report(r), /末跳绕行启动/)
   const old = { ...sim.recipe(r), version: '0.5.1', untilStep: 1 }
+  assert.deepEqual(sim.replay({...old,version:'0.6.0'}).frames[1],r.frames[1])
   assert.throws(() => sim.replay(old))
   assert.equal(sim.replay({ ...old, config: { ...old.config, profile: 9 } }).frames[1].relay_budget, 50)
 })

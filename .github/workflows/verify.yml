@@ -84,3 +84,15 @@ jobs:
           name: MoonResilient-ADMM-udp
           path: _build/udp/
           if-no-files-found: error
+      - name: Collect the paired UDP trials
+        uses: actions/upload-artifact@v6
+        with:
+          name: MoonResilient-ADMM-series
+          path: _build/series/
+          if-no-files-found: error
+      - name: Collect the fixed-position UDP experiment
+        uses: actions/upload-artifact@v6
+        with:
+          name: MoonResilient-ADMM-pilot
+          path: _build/pilot/
+          if-no-files-found: error

@@ -31,7 +31,10 @@ writeFileSync(join(work,'consumer/main.mbt'),`fn main {
   let edges = try! @mr.ring(2)
   let engine = try! @mr.create([a,{..a,b:2.0}],edges)
   let f = try! engine.run(300)
-  println(f.converged && (f.nodes[0].x-5.0).abs()<0.001 && f.balance<0.001)
+  try! engine.redispatch([{..a,demand:6.0,hi:4.0},{..a,b:2.0,demand:6.0}])
+  let g = try! engine.run(600)
+  println(f.converged && (f.nodes[0].x-5.0).abs()<0.001 && f.balance<0.001 &&
+    g.converged && (g.nodes[1].x-8.0).abs()<0.001)
 }
 `)
 for(const target of ['wasm','js']){

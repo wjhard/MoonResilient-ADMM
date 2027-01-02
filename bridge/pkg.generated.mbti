@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "wjhard/moonresilient-admm/bridge"
 
 // Values
@@ -21,9 +21,7 @@ pub fn tick() -> String
 // Errors
 
 // Types and methods
-pub struct Session {
-  // private fields
-}
+type Session
 
 // Type aliases
 

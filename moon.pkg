@@ -1,3 +1,7 @@
 import {
   "wjhard/moonresilient-admm" @mr,
 } for "test"
+
+import {
+  "moonbitlang/core/json",
+} for "wbtest"

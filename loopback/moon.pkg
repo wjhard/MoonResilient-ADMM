@@ -2,6 +2,8 @@ import {
   "wjhard/moonresilient-admm" @mr,
   "wjhard/moonresilient-admm/scenarios" @sc,
   "moonbitlang/core/json",
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/encoding/utf8",
 }
 
 pkgtype(kind: "foreign_library")

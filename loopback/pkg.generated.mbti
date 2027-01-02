@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "wjhard/moonresilient-admm/loopback"
 
 // Values
@@ -8,6 +8,26 @@ pub fn links(Int32) -> String
 
 pub fn offer(Int32) -> String
 
+pub fn pilot_clock(String) -> Unit
+
+pub fn pilot_fault(String, Int32, Int32) -> Int32
+
+pub fn pilot_offer() -> Bytes
+
+pub fn pilot_plan() -> String
+
+pub fn pilot_read(Bytes) -> Int32
+
+pub fn pilot_reply() -> Bytes
+
+pub fn pilot_sample(Double) -> Unit
+
+pub fn pilot_start(Int32, String, Int32) -> Unit
+
+pub fn pilot_timeout() -> Unit
+
+pub fn pilot_trace() -> String
+
 pub fn retry_init() -> Unit
 
 pub fn retry_sample(Double) -> Unit
@@ -15,6 +35,14 @@ pub fn retry_sample(Double) -> Unit
 pub fn retry_timeout() -> Unit
 
 pub fn retry_wait() -> Int32
+
+pub fn series_fault(String, Int32, Int32) -> Int32
+
+pub fn series_init(Int32, Bool) -> Unit
+
+pub fn series_offer() -> String
+
+pub fn series_receive(String) -> String
 
 pub fn start_peer(Int32) -> Unit
 

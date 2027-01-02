@@ -1,10 +1,20 @@
 # MoonResilient-ADMM
 
-**Resilient distributed optimization and adaptive coordination for MoonBit** · 0.6.0 · [中文](README_CN.md)
+**Resilient distributed optimization and adaptive coordination for MoonBit** · 0.7.0 · [中文](README_CN.md)
 
 MoonResilient-ADMM simulates distributed price consensus, measures unsatisfied demand inside each island and tracks recovery after links return. It targets a single continuous resource with separable, strictly convex quadratic costs, node bounds and a balance constraint.
 
 ![Vue workbench running the MoonBit plant model](docs/screens/vpp.png)
+
+## Dynamic allocation and fixed-position UDP in 0.7.0
+
+Run `moon run examples/dynamic_irrigation --target js` to follow three pumps through a demand increase, a capacity limit and recovery. `Engine::redispatch` validates all node updates before changing any state and discards outstanding quotes from the previous problem.
+
+Run `node scripts/pilot-test.mjs` with Node.js 24 for 32 trials on two loopback processes. The [experiment guide](docs/PILOT.md) covers lossless binary frames, early reply faults, two timer variants, automatic stopping, simulated membership changes and a 10,000-round endurance run. Real two-host tests require two authorized Wi-Fi devices. The kit checks raw traces separately from the original experiments.
+
+## Paired two-host UDP trials
+
+Run `node scripts/series-test.mjs` to build and exercise the [20-trial kit](docs/SERIES.md) on loopback. The kit compares full prices with lossless repeat markers, checks all 600 updates per trial against the original standard ADMM endpoints and separates injected reply faults from unmodified runs. [Single-trial instructions](docs/UDP.md) remain available.
 
 ## 0.6.0 last-hop bypass
 

@@ -59,54 +59,54 @@ fn Link::quality(self : Link) -> Double {
 }
 
 ///|
-pub struct Engine {
-  priv relay : Bool
-  priv rejoin : Bool
-  priv multipath : Bool
-  priv reroute : Bool
-  priv mut bypasses : Int32
-  priv mut pruned : Int32
-  priv side_routes : Map[(Int32, Int32), Array[Mail]]
-  priv cascade : Bool
-  priv reserve : Bool
-  priv extra : Map[(Int32, Int32), Array[Array[Mail]]]
-  priv relay_after : Int32?
-  priv relay_budget : Int32
-  priv mut postponed : Int32
-  priv mut reused : Int32
-  priv mut adjacency : Array[Array[(Int32, Int32, Mail)]]
-  priv launched : Map[(Int32, Int32), Int32]
-  priv backups : Map[(Int32, Int32), Array[Mail]]
-  priv relaxation : Double
-  priv mut connected : Bool
-  priv routes : Map[(Int32, Int32), Array[Mail]]
-  priv flights : Array[Flight]
-  priv mut fast_until : Int32
-  priv mut hops : Int32
-  priv mut hop_loss : Int32
-  priv mut unroutable : Int32
-  priv mut expired_copies : Int32
-  priv mut superseded : Int32
-  priv mut canceled : Int32
-  priv core : Solver
-  priv cfg : Config
-  priv links : Array[Link]
-  priv online : Array[Bool]
-  priv trust : Array[Double]
-  priv active : Array[Bool]
-  priv mut labels : Array[Int32]
-  priv mut clock : Int32
-  priv mut mode : String
-  priv mut changed : Int32
-  priv mut resyncs : Int32
-  priv mut blocked : Int32
-  priv mut switches : Int32
-  priv mut quality : Double
-  priv mut good : Int32
-  priv mut opportunities : Int32
-  priv mut primal : Double
-  priv mut dual : Double
-  priv events : Array[String]
+struct Engine {
+  relay : Bool
+  rejoin : Bool
+  multipath : Bool
+  reroute : Bool
+  mut bypasses : Int32
+  mut pruned : Int32
+  side_routes : Map[(Int32, Int32), Array[Mail]]
+  cascade : Bool
+  reserve : Bool
+  extra : Map[(Int32, Int32), Array[Array[Mail]]]
+  relay_after : Int32?
+  relay_budget : Int32
+  mut postponed : Int32
+  mut reused : Int32
+  mut adjacency : Array[Array[(Int32, Int32, Mail)]]
+  launched : Map[(Int32, Int32), Int32]
+  backups : Map[(Int32, Int32), Array[Mail]]
+  relaxation : Double
+  mut connected : Bool
+  routes : Map[(Int32, Int32), Array[Mail]]
+  flights : Array[Flight]
+  mut fast_until : Int32
+  mut hops : Int32
+  mut hop_loss : Int32
+  mut unroutable : Int32
+  mut expired_copies : Int32
+  mut superseded : Int32
+  mut canceled : Int32
+  core : Solver
+  cfg : Config
+  links : Array[Link]
+  online : Array[Bool]
+  trust : Array[Double]
+  active : Array[Bool]
+  mut labels : Array[Int32]
+  mut clock : Int32
+  mut mode : String
+  mut changed : Int32
+  mut resyncs : Int32
+  mut blocked : Int32
+  mut switches : Int32
+  mut quality : Double
+  mut good : Int32
+  mut opportunities : Int32
+  mut primal : Double
+  mut dual : Double
+  events : Array[String]
 }
 
 ///|

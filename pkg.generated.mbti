@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "wjhard/moonresilient-admm"
 
 import {
@@ -77,13 +77,12 @@ pub(all) struct Edge {
   b : Int32
 }
 
-pub struct Engine {
-  // private fields
-}
+type Engine
 pub fn Engine::adjust_link(Self, Edge, delay? : Int32, loss? : Double) -> Unit raise Invalid
 pub fn Engine::audit(Self) -> Array[String]
 pub fn Engine::configure(Self, Edge, Channel, enabled? : Bool) -> Unit raise Invalid
 pub fn Engine::frame(Self) -> Frame
+pub fn Engine::redispatch(Self, Array[Node]) -> Unit raise Invalid
 pub fn Engine::report(Self, Int32, Double) -> Unit raise Invalid
 pub fn Engine::restore(Self) -> Unit
 pub fn Engine::run(Self, Int32, early? : Bool) -> Frame raise Invalid
