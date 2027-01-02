@@ -6,3 +6,4 @@
 results/recordings/** text eol=lf
 results/recordings/**/*.gz binary
 results/recordings/**/*.png binary
+results/recordings/**/*.jpg binary

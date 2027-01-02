@@ -1,4 +1,6 @@
-# Verification record · 0.6.0
+# Verification record · 0.7.0
+
+Run `node scripts/verify-recordings.mjs` to verify the [experiment archive](../results/recordings/README.md) offline. The baseline contains paired summaries. The 20-trial and 32-stage Wi-Fi batches retain both endpoints' per-round traces. Two separate 32-stage loopback runs use the same test ID in separate directories. CI checks these records, the gateway traces and the historical review tables. It does not repeat the physical measurements.
 
 Run `node scripts/stability.mjs --check` for [237 paired inputs](RESULTS_060.md). The independent CI job rebuilds the MoonBit benchmark, compares 52 Cascade controls with the archived 31 columns, checks the forwarding cap and last 100 ticks, then compares 474 rows and 28 summaries with the committed CSV files. The 81 directional observations in `blocked.csv` came from separate diagnostic instrumentation on the original 16 controls. The initial unguarded comparison on 17 inputs is in `unguarded.csv`. This job does not re-create the directional trace or the earlier prototype.
 

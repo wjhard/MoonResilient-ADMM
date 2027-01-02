@@ -99,13 +99,13 @@ Windows 在项目根目录执行 `pwsh -File scripts/start.ps1`。也可以安�
 
 省略配置调用 `create` 时，库会为长链和环网自动选择初始参数。使用虚拟电厂节点参数，10、20、50、100 节点无损环网和链式网络均通过 600 步检查。100 节点链式网络每步都要发送。显式配置保持原值。
 
-运行 `node scripts/resilience.mjs --check` 复核 0.3.0 的 5,427 条记录。[结果和 8 组失败诊断](docs/RESULTS_030.md) · [两台设备的 UDP 实验](docs/UDP.md)。已完成本机双进程 UDP 自测和无线网关 ICMP 回显测量，双机无线 UDP 尚待实测。
+运行 `node scripts/resilience.mjs --check` 复核 0.3.0 的 5,427 条记录。[结果和 8 组失败诊断](docs/RESULTS_030.md) · [两台设备的 UDP 实验](docs/UDP.md)。后续的[双机 Wi-Fi 记录](results/recordings/)和[历史仿真实验图](results/recordings/README.md#历史仿真实验图)单独归档。
 
 ### 0.1 和 0.2 的历史对照
 
 ![各组成功率和平均发送量](results/v020/paired.png)
 
-运行 `node scripts/check.mjs` 检查四个后端、八个示例、六进程 TCP 回环、外部引用与 MATLAB 基准。使用完整 Git 历史运行 `node scripts/paired.mjs --check` 复查全部 4,860 条记录。[复现说明与失败样本](docs/RESULTS_020.md) · [旧版实验存档](docs/BENCHMARKS.md) · [工作台验证](docs/VERIFICATION.md)
+运行 `node scripts/check.mjs` 检查四个后端、九个示例、六进程 TCP 回环、外部引用与 MATLAB 基准。使用完整 Git 历史运行 `node scripts/paired.mjs --check` 复查全部 4,860 条记录。[复现说明与失败样本](docs/RESULTS_020.md) · [旧版实验存档](docs/BENCHMARKS.md) · [工作台验证](docs/VERIFICATION.md)
 
 ## 来源与许可
 

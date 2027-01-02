@@ -18,6 +18,18 @@
 
 ![32 场实验的通信开销、故障恢复和动态调度](wifi-pilot/preview.png)
 
+## 历史仿真实验图
+
+前三张图各附一帧工作台导出数据。后两张图来自仓库早期的逐步记录和多种子试验。图中的消息条数和双机实测中的载荷字节数分别统计。
+
+| 场景 | 对应数据 |
+| --- | --- |
+| [虚拟电厂经济调度](scenes/plant.jpg) | [第 300 步](scenes/plant.json)，6 个节点全局协同，需求 64 kW。 |
+| [边缘算力节点失联](scenes/edge.jpg) | [第 96 步](scenes/edge.json)，8 个节点局部聚类，容量缺口 5 vCPU。 |
+| [工业物联网带宽自治](scenes/industrial.jpg) | [第 81 步](scenes/industrial.json)，10 个节点完全自治，容量缺口 10 Mbps。 |
+| [技术路线与网络恢复](scenes/recovery.jpg) | [独立的 600 步工业物联网仿真](../raw/industrial_iot.jsonl)，对照第 1、101、150、600 步。 |
+| [三种算法的发送量与成功次数](scenes/algorithms.jpg) | [历史试验记录](../raw/trials.jsonl)，筛选 6 节点、初始阈值 0.02，每种工况使用相同的 30 个种子，含失败运行。 |
+
 ## 离线复核
 
 安装 MoonBit 和 Node.js 24，在仓库根目录运行下列命令。无需接入测试网络。
