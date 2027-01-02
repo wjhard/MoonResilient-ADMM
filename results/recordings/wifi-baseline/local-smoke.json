@@ -1,0 +1,1 @@
+{"network":"loopback","transport":"UDP","role":"run","experiment":"loopback","rounds":600,"attempts":615,"bytesSent":29867,"bytesReceived":29131,"finalTimeoutMs":500,"retries":15,"withheldResponses":15,"allocation":[5,3],"maxError":0,"success":true,"medianRoundMs":0.1309000000001106,"p95RoundMs":0.5593999999999824,"p99RoundMs":257.8466000000003}

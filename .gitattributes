@@ -2,3 +2,7 @@
 *.png binary
 *.pdf binary
 *.zip binary
+*.gz binary
+results/recordings/** text eol=lf
+results/recordings/**/*.gz binary
+results/recordings/**/*.png binary

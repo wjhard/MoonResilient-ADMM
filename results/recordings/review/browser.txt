@@ -1,0 +1,7 @@
+industrial 已收敛
+kkt 0.0017479104170550208 engine True balance 0.00014195691305562974
+full import seconds 2.06
+large 139735361 bytes
+compact 14455 bytes
+导入失败 · 文件超过 128 MB，请使用精简回放文件
+关闭

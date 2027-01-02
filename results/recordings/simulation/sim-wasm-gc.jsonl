@@ -1,0 +1,6 @@
+{"channel":"clean","algorithm":"Standard","sent":1200,"received":1200,"allocation":[5,3],"max_error":0,"stable_from":40,"switches":0,"ticks":600}
+{"channel":"clean","algorithm":"Event","sent":247,"received":247,"allocation":[5,3],"max_error":0,"stable_from":180,"switches":0,"ticks":600}
+{"channel":"clean","algorithm":"Adaptive","sent":247,"received":247,"allocation":[5,3],"max_error":0,"stable_from":180,"switches":0,"ticks":600}
+{"channel":"two_edge_outages","algorithm":"Standard","sent":1188,"received":1188,"allocation":[5,3],"max_error":0,"stable_from":442,"switches":4,"ticks":600}
+{"channel":"two_edge_outages","algorithm":"Event","sent":256,"received":256,"allocation":[4.999999999876775,3.000000000123225],"max_error":1.2322498577077567e-10,"stable_from":582,"switches":4,"ticks":600}
+{"channel":"two_edge_outages","algorithm":"Adaptive","sent":286,"received":286,"allocation":[4.999999999998234,3.0000000000017657],"max_error":1.765698698363849e-12,"stable_from":543,"switches":4,"ticks":600}

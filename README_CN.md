@@ -8,6 +8,8 @@
 
 ## 0.7.0 动态调度与固定位置通信实验
 
+查看[三批双机 Wi-Fi 实测与历史数据](results/recordings/README.md)。共 37,400 轮双机 UDP 记录通过核验。最新一批的[六组配对](results/recordings/wifi-pilot/pairs.csv)中，计时策略相同时，二进制报价比文本报价节省 70.57% 的双向应用载荷。运行 `node scripts/verify-recordings.mjs` 可离线复核。
+
 执行 `moon run examples/dynamic_irrigation --target js`，查看三台水泵在需求增加、单泵限流、恢复原工况时的流量分配。新增的 `Engine::redispatch` 先校验整组输入，更新时清除旧报价，保留网络拓扑、时钟和累计计数。
 
 执行 `node scripts/pilot-test.mjs`，用两个本机进程运行 32 场 UDP 实验。程序对照文本和二进制报价，测试收敛前漏答、计时策略、动态停发、逻辑节点退出与重入，最后连续运行 10,000 轮。[固定位置实验说明](docs/PILOT.md)列出了双机操作、复核命令与指标口径。本机回环与真实无线记录分别核验。

@@ -1,0 +1,110 @@
+///|
+fn trial(
+  batch : String,
+  id : Int32,
+  n : Int32,
+  profile : String,
+  seed : Int32,
+  relay : Bool,
+  style : String,
+) -> Unit raise @mr.Invalid {
+  let s = @sc.scene(id, n)
+  if batch == "chord" {
+    for j in 0..<n {
+      s.edges.push({ a: j, b: (j + 10) % n, })
+    }
+  }
+  let ch = match profile {
+    "burst" =>
+      {
+        ..@mr.clean(),
+        loss: 0.01,
+        good_bad: 0.08,
+        bad_good: 0.24,
+        burst: 0.95,
+      }
+    "combo" =>
+      { loss: 0.01, good_bad: 0.08, bad_good: 0.24, burst: 0.95, delay: 4, }
+    "mild" => { ..@mr.clean(), loss: 0.1, delay: 1, }
+    "severe" => { ..@mr.clean(), loss: 0.55, delay: 4, }
+    "ui" => { ..@mr.clean(), loss: 0.03, }
+    _ => @mr.clean()
+  }
+  let cfg = { ..@mr.defaults(), seed, channel: ch, }
+  let config = match style {
+    "same" => { ..cfg, rho: 49.0, policy: { ..cfg.policy, heartbeat: 2, }, }
+    "sparse" => { ..cfg, rho: 5.0, policy: { ..cfg.policy, heartbeat: 2, }, }
+    "ui" => s.recommended(id, cfg)
+    "fixed" => cfg
+    "library" => cfg.for_network(n, s.edges)
+    "full" =>
+      { ..s.recommended(id, cfg), policy: { ..@mr.policy(), heartbeat: 1, }, }
+    "std" => { ..s.recommended(id, cfg), algorithm: @mr.Standard, }
+    _ => cfg
+  }
+  let e = @mr.create(s.nodes, s.edges, config~, relay~)
+  let oracle = @v.solve(s.nodes)
+  let mut first = -1
+  let mut first_err = -1.0
+  let mut strict = -1
+  let mut good = 0
+  let mut dropped = 0
+  let mut was = false
+  let mut pass300 = false
+  let mut end_streak = 0
+  let mut stale = 0
+  for t in 1..<=600 {
+    let f = e.run(1)
+    let mut ok = false
+    if f.converged && f.mode == "Global" {
+      let k = @v.kkt(s.nodes, f.nodes.map(x => x.x), oracle.price)
+      if first < 0 {
+        first = t
+        first_err = k
+      }
+      if k <= 0.001 {
+        if strict < 0 {
+          strict = t
+        }
+        good += 1
+        ok = true
+      }
+    }
+    if was && !ok {
+      dropped += 1
+    }
+    was = ok
+    if t == 300 {
+      pass300 = ok
+    }
+    if f.blocked > 0 {
+      stale += 1
+    }
+    end_streak = if ok { end_streak + 1 } else { 0 }
+  }
+  let f = e.frame()
+  let k = @v.kkt(s.nodes, f.nodes.map(x => x.x), oracle.price)
+  let worst = f.nodes.fold(init=0.0, fn(v, x) {
+    Double::max(v, (x.x - oracle.x[x.id]).abs())
+  })
+  println(
+    "\{batch},\{id},\{n},\{profile},\{seed},\{relay},\{style},\{config.rho},\{config.policy.heartbeat},\{first},\{first_err},\{strict},\{good},\{dropped},\{end_streak},\{stale},\{pass300},\{f.converged},\{was},\{f.mode},\{f.sent},\{f.relay_hops},\{f.relayed},\{f.relay_lost},\{f.resyncs},\{f.blocked},\{f.streak},\{f.balance},\{f.primal},\{f.dual},\{k},\{worst},\{(f.cost-oracle.cost).abs()}",
+  )
+}
+
+///|
+fn main {
+  println(
+    "batch,scene,n,profile,seed,relay,style,rho,hb,first,first_kkt,strict,good_ticks,dropouts,end_streak,stale_ticks,pass300,engine,pass600,mode,sent,hops,accepted,hop_lost,resyncs,blocked,streak,balance,primal,dual,kkt,max_node_err,cost_gap",
+  )
+  for p in ["burst", "combo"] {
+    for i in 40000..<40020 {
+      try! trial("ring", 0, 100, p, 1009 + 7919 * i, true, "same")
+      for style in ["same", "sparse"] {
+        for relay in [true, false] {
+          try! trial("chord", 0, 100, p, 1009 + 7919 * i, relay, style)
+        }
+      }
+    }
+  }
+}

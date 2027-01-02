@@ -52,6 +52,10 @@ jobs:
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - run: moon version --all
       - run: node scripts/check.mjs
+      - name: Replay archived experiments and cross-check historical tables
+        run: |
+          node scripts/verify-recordings.mjs
+          python3 results/recordings/review/verify.py
       - run: node scripts/paired.mjs --check
       - run: node scripts/resilience.mjs --check
       - run: node scripts/scale.mjs --check

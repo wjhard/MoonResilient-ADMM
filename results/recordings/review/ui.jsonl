@@ -1,0 +1,9 @@
+{"multiInstance":[6,10,2]}
+{"stackTest":[{"a":0,"b":1,"up":false,"active":false,"quality":0},{"a":0,"b":1,"up":true,"active":true,"quality":1}]}
+{"tag":"rounding","error":"模型不可行或包含重复边，请核对成本、容量与拓扑"}
+{"tag":"equal","engine":true,"kkt":0,"balance":0,"x":[0.3,0,0,0],"cost":0.045,"delta":0}
+{"tag":"negative","engine":true,"kkt":2.2026824808563106e-13,"balance":5.88418203051333e-14,"x":[-2.0000000000003673,-1.9999999999997835,-1.9999999999996403,-2.00000000000015],"cost":4.79999999999993,"delta":7.016609515630989e-14}
+{"tag":"fixed","engine":true,"kkt":0,"balance":0,"x":[1,0,1,0],"cost":1,"delta":0}
+{"scene":0,"n":100,"steps":600,"elapsedSec":0.6898378000000001,"framesOnlyMiB":17.45137119293213,"heapUsedMiB":88.41317749023438,"importLimitMiB":128}
+{"scene":1,"n":100,"steps":2000,"elapsedSec":3.1481333,"framesOnlyMiB":74.94803714752197,"heapUsedMiB":181.3465118408203,"importLimitMiB":128}
+{"scene":8,"n":100,"steps":2000,"elapsedSec":4.3507104000000005,"framesOnlyMiB":91.98475742340088,"heapUsedMiB":213.87158203125,"importLimitMiB":128}

@@ -1,0 +1,796 @@
+{
+  "id": "MRB-20270102-9010943b",
+  "network": "private-address pair",
+  "routeChecks": true,
+  "matched": true,
+  "rounds": 12000,
+  "trials": [
+    {
+      "experiment": "MRB-20270102-9010943b-01",
+      "profile": "clean",
+      "compact": false,
+      "pair": 1,
+      "rounds": 600,
+      "stableAt": 40,
+      "bytes": 77542,
+      "retries": 1,
+      "duplicates": 0,
+      "suppressed": 0,
+      "delayed": 0,
+      "aSentMinusBReceived": 63,
+      "bSentMinusAReceived": 0,
+      "ignoredA": 0,
+      "ignoredB": 0,
+      "shortSent": 0,
+      "medianMs": 14.308800000000701,
+      "p95Ms": 107.02670000000035,
+      "p99Ms": 186.2657999999999,
+      "maxMs": 273.4421999999995,
+      "timeMs": 18898.78459999999,
+      "recovery": []
+    },
+    {
+      "experiment": "MRB-20270102-9010943b-02",
+      "profile": "clean",
+      "compact": true,
+      "pair": 1,
+      "rounds": 600,
+      "stableAt": 40,
+      "bytes": 53551,
+      "retries": 0,
+      "duplicates": 0,
+      "suppressed": 0,
+      "delayed": 0,
+      "aSentMinusBReceived": 0,
+      "bSentMinusAReceived": 0,
+      "ignoredA": 0,
+      "ignoredB": 0,
+      "shortSent": 854,
+      "medianMs": 14.089200000002165,
+      "p95Ms": 91.78940000000148,
+      "p99Ms": 140.32559999999648,
+      "maxMs": 244.59530000000086,
+      "timeMs": 17428.148000000037,
+      "recovery": []
+    },
+    {
+      "experiment": "MRB-20270102-9010943b-03",
+      "profile": "delay",
+      "compact": true,
+      "pair": 2,
+      "rounds": 600,
+      "stableAt": 40,
+      "bytes": 53712,
+      "retries": 3,
+      "duplicates": 0,
+      "suppressed": 0,
+      "delayed": 24,
+      "aSentMinusBReceived": 161,
+      "bSentMinusAReceived": 0,
+      "ignoredA": 0,
+      "ignoredB": 0,
+      "shortSent": 855,
+      "medianMs": 13.596199999999953,
+      "p95Ms": 115.84640000000218,
+      "p99Ms": 214.4727999999959,
+      "maxMs": 387.37669999999343,
+      "timeMs": 20080.129900000036,
+      "recovery": []
+    },
+    {
+      "experiment": "MRB-20270102-9010943b-04",
+      "profile": "delay",
+      "compact": false,
+      "pair": 2,
+      "rounds": 600,
+      "stableAt": 40,
+      "bytes": 77605,
+      "retries": 1,
+      "duplicates": 1,
+      "suppressed": 0,
+      "delayed": 24,
+      "aSentMinusBReceived": 0,
+      "bSentMinusAReceived": 63,
+      "ignoredA": 1,
+      "ignoredB": 0,
+      "shortSent": 0,
+      "medianMs": 19.223299999997835,
+      "p95Ms": 126.07520000000659,
+      "p99Ms": 196.2204999999958,
+      "maxMs": 393.44319999999425,
+      "timeMs": 23462.467600000244,
+      "recovery": []
+    },
+    {
+      "experiment": "MRB-20270102-9010943b-05",
+      "profile": "loss",
+      "compact": false,
+      "pair": 3,
+      "rounds": 600,
+      "stableAt": 40,
+      "bytes": 78011,
+      "retries": 7,
+      "duplicates": 7,
+      "suppressed": 6,
+      "delayed": 0,
+      "aSentMinusBReceived": 0,
+      "bSentMinusAReceived": 77,
+      "ignoredA": 1,
+      "ignoredB": 0,
+      "shortSent": 0,
+      "medianMs": 13.884199999985867,
+      "p95Ms": 93.65920000000915,
+      "p99Ms": 271.46949999999197,
+      "maxMs": 331.8182000000088,
+      "timeMs": 18373.25140000027,
+      "recovery": [
+        {
+          "round": 100,
+          "ms": 306.4725000000035,
+          "withheld": 1,
+          "attempts": 2
+        },
+        {
+          "round": 200,
+          "ms": 282.8394999999873,
+          "withheld": 1,
+          "attempts": 2
+        },
+        {
+          "round": 300,
+          "ms": 271.46949999999197,
+          "withheld": 1,
+          "attempts": 2
+        },
+        {
+          "round": 400,
+          "ms": 275.3018000000011,
+          "withheld": 1,
+          "attempts": 2
+        },
+        {
+          "round": 500,
+          "ms": 311.5381999999954,
+          "withheld": 1,
+          "attempts": 2
+        },
+        {
+          "round": 600,
+          "ms": 282.51650000001246,
+          "withheld": 1,
+          "attempts": 2
+        }
+      ]
+    },
+    {
+      "experiment": "MRB-20270102-9010943b-06",
+      "profile": "loss",
+      "compact": true,
+      "pair": 3,
+      "rounds": 600,
+      "stableAt": 40,
+      "bytes": 54069,
+      "retries": 8,
+      "duplicates": 8,
+      "suppressed": 6,
+      "delayed": 0,
+      "aSentMinusBReceived": 0,
+      "bSentMinusAReceived": 70,
+      "ignoredA": 2,
+      "ignoredB": 0,
+      "shortSent": 858,
+      "medianMs": 14.96040000001085,
+      "p95Ms": 113.30809999999474,
+      "p99Ms": 269.7036999999982,
+      "maxMs": 451.104800000001,
+      "timeMs": 20673.44419999975,
+      "recovery": [
+        {
+          "round": 100,
+          "ms": 293.2743000000046,
+          "withheld": 1,
+          "attempts": 2
+        },
+        {
+          "round": 200,
+          "ms": 269.7036999999982,
+          "withheld": 1,
+          "attempts": 2
+        },
+        {
+          "round": 300,
+          "ms": 293.2658999999985,
+          "withheld": 1,
+          "attempts": 2
+        },
+        {
+          "round": 400,
+          "ms": 340.1996999999974,
+          "withheld": 1,
+          "attempts": 2
+        },
+        {
+          "round": 500,
+          "ms": 263.991200000004,
+          "withheld": 1,
+          "attempts": 2
+        },
+        {
+          "round": 600,
+          "ms": 370.04760000000533,
+          "withheld": 1,
+          "attempts": 2
+        }
+      ]
+    },
+    {
+      "experiment": "MRB-20270102-9010943b-07",
+      "profile": "burst",
+      "compact": true,
+      "pair": 4,
+      "rounds": 600,
+      "stableAt": 40,
+      "bytes": 54033,
+      "retries": 8,
+      "duplicates": 7,
+      "suppressed": 6,
+      "delayed": 0,
+      "aSentMinusBReceived": 34,
+      "bSentMinusAReceived": 35,
+      "ignoredA": 1,
+      "ignoredB": 0,
+      "shortSent": 857,
+      "medianMs": 14.850700000009965,
+      "p95Ms": 132.14449999999488,
+      "p99Ms": 249.88899999999558,
+      "maxMs": 1833.8009999999922,
+      "timeMs": 24157.086600000315,
+      "recovery": [
+        {
+          "round": 200,
+          "ms": 1833.8009999999922,
+          "withheld": 3,
+          "attempts": 4
+        },
+        {
+          "round": 400,
+          "ms": 1783.7288000000117,
+          "withheld": 3,
+          "attempts": 4
+        }
+      ]
+    },
+    {
+      "experiment": "MRB-20270102-9010943b-08",
+      "profile": "burst",
+      "compact": false,
+      "pair": 4,
+      "rounds": 600,
+      "stableAt": 40,
+      "bytes": 78044,
+      "retries": 8,
+      "duplicates": 7,
+      "suppressed": 6,
+      "delayed": 0,
+      "aSentMinusBReceived": 63,
+      "bSentMinusAReceived": 62,
+      "ignoredA": 1,
+      "ignoredB": 0,
+      "shortSent": 0,
+      "medianMs": 14.527900000015507,
+      "p95Ms": 103.53029999998398,
+      "p99Ms": 206.2435000000114,
+      "maxMs": 1917.6647999999986,
+      "timeMs": 21805.792400000035,
+      "recovery": [
+        {
+          "round": 200,
+          "ms": 1806.8309000000008,
+          "withheld": 3,
+          "attempts": 4
+        },
+        {
+          "round": 400,
+          "ms": 1917.6647999999986,
+          "withheld": 3,
+          "attempts": 4
+        }
+      ]
+    },
+    {
+      "experiment": "MRB-20270102-9010943b-09",
+      "profile": "clean",
+      "compact": false,
+      "pair": 5,
+      "rounds": 600,
+      "stableAt": 40,
+      "bytes": 77542,
+      "retries": 1,
+      "duplicates": 0,
+      "suppressed": 0,
+      "delayed": 0,
+      "aSentMinusBReceived": 63,
+      "bSentMinusAReceived": 0,
+      "ignoredA": 0,
+      "ignoredB": 0,
+      "shortSent": 0,
+      "medianMs": 11.38230000002659,
+      "p95Ms": 58.3918999999878,
+      "p99Ms": 120.21549999999115,
+      "maxMs": 266.78269999998156,
+      "timeMs": 11501.150099999766,
+      "recovery": []
+    },
+    {
+      "experiment": "MRB-20270102-9010943b-10",
+      "profile": "clean",
+      "compact": true,
+      "pair": 5,
+      "rounds": 600,
+      "stableAt": 40,
+      "bytes": 53551,
+      "retries": 0,
+      "duplicates": 0,
+      "suppressed": 0,
+      "delayed": 0,
+      "aSentMinusBReceived": 0,
+      "bSentMinusAReceived": 0,
+      "ignoredA": 0,
+      "ignoredB": 0,
+      "shortSent": 854,
+      "medianMs": 11.460499999986496,
+      "p95Ms": 28.14770000000135,
+      "p99Ms": 101.99479999998584,
+      "maxMs": 134.93330000000424,
+      "timeMs": 8955.647099999856,
+      "recovery": []
+    },
+    {
+      "experiment": "MRB-20270102-9010943b-11",
+      "profile": "clean",
+      "compact": true,
+      "pair": 6,
+      "rounds": 600,
+      "stableAt": 40,
+      "bytes": 53551,
+      "retries": 0,
+      "duplicates": 0,
+      "suppressed": 0,
+      "delayed": 0,
+      "aSentMinusBReceived": 0,
+      "bSentMinusAReceived": 0,
+      "ignoredA": 0,
+      "ignoredB": 0,
+      "shortSent": 854,
+      "medianMs": 10.932700000004843,
+      "p95Ms": 22.11610000001383,
+      "p99Ms": 85.41349999999511,
+      "maxMs": 115.62650000001304,
+      "timeMs": 8581.057799999457,
+      "recovery": []
+    },
+    {
+      "experiment": "MRB-20270102-9010943b-12",
+      "profile": "clean",
+      "compact": false,
+      "pair": 6,
+      "rounds": 600,
+      "stableAt": 40,
+      "bytes": 77479,
+      "retries": 0,
+      "duplicates": 0,
+      "suppressed": 0,
+      "delayed": 0,
+      "aSentMinusBReceived": 0,
+      "bSentMinusAReceived": 0,
+      "ignoredA": 0,
+      "ignoredB": 0,
+      "shortSent": 0,
+      "medianMs": 10.808900000003632,
+      "p95Ms": 29.01720000000205,
+      "p99Ms": 116.87140000000363,
+      "maxMs": 133.7331000000122,
+      "timeMs": 8977.43339999998,
+      "recovery": []
+    },
+    {
+      "experiment": "MRB-20270102-9010943b-13",
+      "profile": "delay",
+      "compact": false,
+      "pair": 7,
+      "rounds": 600,
+      "stableAt": 40,
+      "bytes": 77479,
+      "retries": 0,
+      "duplicates": 0,
+      "suppressed": 0,
+      "delayed": 24,
+      "aSentMinusBReceived": 0,
+      "bSentMinusAReceived": 0,
+      "ignoredA": 0,
+      "ignoredB": 0,
+      "shortSent": 0,
+      "medianMs": 11.386899999983143,
+      "p95Ms": 71.17900000000373,
+      "p99Ms": 94.46510000000126,
+      "maxMs": 168.2110999999859,
+      "timeMs": 10735.64009999967,
+      "recovery": []
+    },
+    {
+      "experiment": "MRB-20270102-9010943b-14",
+      "profile": "delay",
+      "compact": true,
+      "pair": 7,
+      "rounds": 600,
+      "stableAt": 40,
+      "bytes": 53649,
+      "retries": 2,
+      "duplicates": 0,
+      "suppressed": 0,
+      "delayed": 24,
+      "aSentMinusBReceived": 98,
+      "bSentMinusAReceived": 0,
+      "ignoredA": 0,
+      "ignoredB": 0,
+      "shortSent": 855,
+      "medianMs": 11.490999999979977,
+      "p95Ms": 77.58309999998892,
+      "p99Ms": 118.15539999998873,
+      "maxMs": 360.19680000000517,
+      "timeMs": 11433.041800000385,
+      "recovery": []
+    },
+    {
+      "experiment": "MRB-20270102-9010943b-15",
+      "profile": "loss",
+      "compact": true,
+      "pair": 8,
+      "rounds": 600,
+      "stableAt": 40,
+      "bytes": 53964,
+      "retries": 7,
+      "duplicates": 6,
+      "suppressed": 6,
+      "delayed": 0,
+      "aSentMinusBReceived": 35,
+      "bSentMinusAReceived": 0,
+      "ignoredA": 0,
+      "ignoredB": 0,
+      "shortSent": 855,
+      "medianMs": 10.905899999983376,
+      "p95Ms": 41.501699999993434,
+      "p99Ms": 264.5339999999851,
+      "maxMs": 283.45209999999497,
+      "timeMs": 10929.873500000627,
+      "recovery": [
+        {
+          "round": 100,
+          "ms": 269.65520000000834,
+          "withheld": 1,
+          "attempts": 2
+        },
+        {
+          "round": 200,
+          "ms": 274.37270000000717,
+          "withheld": 1,
+          "attempts": 2
+        },
+        {
+          "round": 300,
+          "ms": 283.45209999999497,
+          "withheld": 1,
+          "attempts": 2
+        },
+        {
+          "round": 400,
+          "ms": 264.5339999999851,
+          "withheld": 1,
+          "attempts": 2
+        },
+        {
+          "round": 500,
+          "ms": 271.87709999998333,
+          "withheld": 1,
+          "attempts": 2
+        },
+        {
+          "round": 600,
+          "ms": 271.4119000000064,
+          "withheld": 1,
+          "attempts": 2
+        }
+      ]
+    },
+    {
+      "experiment": "MRB-20270102-9010943b-16",
+      "profile": "loss",
+      "compact": false,
+      "pair": 8,
+      "rounds": 600,
+      "stableAt": 40,
+      "bytes": 77857,
+      "retries": 6,
+      "duplicates": 6,
+      "suppressed": 6,
+      "delayed": 0,
+      "aSentMinusBReceived": 0,
+      "bSentMinusAReceived": 0,
+      "ignoredA": 0,
+      "ignoredB": 0,
+      "shortSent": 0,
+      "medianMs": 11.157700000010664,
+      "p95Ms": 59.24460000000545,
+      "p99Ms": 152.79429999997956,
+      "maxMs": 306.8828999999969,
+      "timeMs": 12019.993599999289,
+      "recovery": [
+        {
+          "round": 100,
+          "ms": 265.28530000001774,
+          "withheld": 1,
+          "attempts": 2
+        },
+        {
+          "round": 200,
+          "ms": 260.7768999999971,
+          "withheld": 1,
+          "attempts": 2
+        },
+        {
+          "round": 300,
+          "ms": 288.47299999999814,
+          "withheld": 1,
+          "attempts": 2
+        },
+        {
+          "round": 400,
+          "ms": 266.4009000000078,
+          "withheld": 1,
+          "attempts": 2
+        },
+        {
+          "round": 500,
+          "ms": 273.7211000000243,
+          "withheld": 1,
+          "attempts": 2
+        },
+        {
+          "round": 600,
+          "ms": 306.8828999999969,
+          "withheld": 1,
+          "attempts": 2
+        }
+      ]
+    },
+    {
+      "experiment": "MRB-20270102-9010943b-17",
+      "profile": "burst",
+      "compact": false,
+      "pair": 9,
+      "rounds": 600,
+      "stableAt": 40,
+      "bytes": 77920,
+      "retries": 7,
+      "duplicates": 6,
+      "suppressed": 6,
+      "delayed": 0,
+      "aSentMinusBReceived": 63,
+      "bSentMinusAReceived": 0,
+      "ignoredA": 0,
+      "ignoredB": 0,
+      "shortSent": 0,
+      "medianMs": 10.509799999999814,
+      "p95Ms": 28.579200000007404,
+      "p99Ms": 111.97030000001541,
+      "maxMs": 1802.6370999999926,
+      "timeMs": 12230.937400000112,
+      "recovery": [
+        {
+          "round": 200,
+          "ms": 1802.6370999999926,
+          "withheld": 3,
+          "attempts": 4
+        },
+        {
+          "round": 400,
+          "ms": 1775.5224999999919,
+          "withheld": 3,
+          "attempts": 4
+        }
+      ]
+    },
+    {
+      "experiment": "MRB-20270102-9010943b-18",
+      "profile": "burst",
+      "compact": true,
+      "pair": 9,
+      "rounds": 600,
+      "stableAt": 40,
+      "bytes": 53964,
+      "retries": 7,
+      "duplicates": 6,
+      "suppressed": 6,
+      "delayed": 0,
+      "aSentMinusBReceived": 35,
+      "bSentMinusAReceived": 0,
+      "ignoredA": 0,
+      "ignoredB": 0,
+      "shortSent": 855,
+      "medianMs": 10.330900000000838,
+      "p95Ms": 26.098700000031386,
+      "p99Ms": 97.46679999999469,
+      "maxMs": 1797.7982000000193,
+      "timeMs": 12117.991400000552,
+      "recovery": [
+        {
+          "round": 200,
+          "ms": 1793.5372999999672,
+          "withheld": 3,
+          "attempts": 4
+        },
+        {
+          "round": 400,
+          "ms": 1797.7982000000193,
+          "withheld": 3,
+          "attempts": 4
+        }
+      ]
+    },
+    {
+      "experiment": "MRB-20270102-9010943b-19",
+      "profile": "clean",
+      "compact": true,
+      "pair": 10,
+      "rounds": 600,
+      "stableAt": 40,
+      "bytes": 53551,
+      "retries": 0,
+      "duplicates": 0,
+      "suppressed": 0,
+      "delayed": 0,
+      "aSentMinusBReceived": 0,
+      "bSentMinusAReceived": 0,
+      "ignoredA": 0,
+      "ignoredB": 0,
+      "shortSent": 854,
+      "medianMs": 10.762700000021141,
+      "p95Ms": 23.193800000008196,
+      "p99Ms": 101.64400000002934,
+      "maxMs": 122.85590000002412,
+      "timeMs": 8392.881999998935,
+      "recovery": []
+    },
+    {
+      "experiment": "MRB-20270102-9010943b-20",
+      "profile": "clean",
+      "compact": false,
+      "pair": 10,
+      "rounds": 600,
+      "stableAt": 40,
+      "bytes": 77542,
+      "retries": 1,
+      "duplicates": 0,
+      "suppressed": 0,
+      "delayed": 0,
+      "aSentMinusBReceived": 63,
+      "bSentMinusAReceived": 0,
+      "ignoredA": 0,
+      "ignoredB": 0,
+      "shortSent": 0,
+      "medianMs": 11.17050000000745,
+      "p95Ms": 40.79090000002179,
+      "p99Ms": 120.97110000002431,
+      "maxMs": 273.80629999999655,
+      "timeMs": 10090.395900000352,
+      "recovery": []
+    }
+  ],
+  "groups": [
+    {
+      "profile": "clean",
+      "byPair": [
+        {
+          "pair": 1,
+          "saving": 0.3093936189419927,
+          "deltaP95Ms": -15.237299999998868,
+          "deltaTimeMs": -1470.6365999999543
+        },
+        {
+          "pair": 5,
+          "saving": 0.3093936189419927,
+          "deltaP95Ms": -30.24419999998645,
+          "deltaTimeMs": -2545.5029999999097
+        },
+        {
+          "pair": 6,
+          "saving": 0.3088320706255888,
+          "deltaP95Ms": -6.901099999988219,
+          "deltaTimeMs": -396.37560000052326
+        },
+        {
+          "pair": 10,
+          "saving": 0.3093936189419927,
+          "deltaP95Ms": -17.597100000013597,
+          "deltaTimeMs": -1697.513900001417
+        }
+      ],
+      "standardBytes": 310105,
+      "compactBytes": 214204,
+      "saving": 0.30925331742474327,
+      "meanDeltaP95Ms": -17.494924999996783
+    },
+    {
+      "profile": "delay",
+      "byPair": [
+        {
+          "pair": 2,
+          "saving": 0.30787964692996583,
+          "deltaP95Ms": -10.228800000004412,
+          "deltaTimeMs": -3382.3377000002074
+        },
+        {
+          "pair": 7,
+          "saving": 0.3075672117606061,
+          "deltaP95Ms": 6.404099999985192,
+          "deltaTimeMs": 697.4017000007152
+        }
+      ],
+      "standardBytes": 155084,
+      "compactBytes": 107361,
+      "saving": 0.30772355626628145,
+      "meanDeltaP95Ms": -1.91235000000961
+    },
+    {
+      "profile": "loss",
+      "byPair": [
+        {
+          "pair": 3,
+          "saving": 0.30690543641281354,
+          "deltaP95Ms": 19.648899999985588,
+          "deltaTimeMs": 2300.1927999994805
+        },
+        {
+          "pair": 8,
+          "saving": 0.30688313189565486,
+          "deltaP95Ms": -17.742900000012014,
+          "deltaTimeMs": -1090.1200999986613
+        }
+      ],
+      "standardBytes": 155868,
+      "compactBytes": 108033,
+      "saving": 0.3068942951728385,
+      "meanDeltaP95Ms": 0.9529999999867869
+    },
+    {
+      "profile": "burst",
+      "byPair": [
+        {
+          "pair": 4,
+          "saving": 0.3076597816616268,
+          "deltaP95Ms": 28.614200000010896,
+          "deltaTimeMs": 2351.2942000002804
+        },
+        {
+          "pair": 9,
+          "saving": 0.3074435318275154,
+          "deltaP95Ms": -2.4804999999760184,
+          "deltaTimeMs": -112.94599999955972
+        }
+      ],
+      "standardBytes": 155964,
+      "compactBytes": 107997,
+      "saving": 0.3075517427098561,
+      "meanDeltaP95Ms": 13.066850000017439
+    }
+  ],
+  "retries": 67,
+  "withheld": 48,
+  "delays": 96,
+  "payloadBytes": 1314616,
+  "matchingByteCounts": 7,
+  "inputSHA256": [
+    "b681b532194ce191a13db9a6cfba7f5f645f3148442f68118e3408e17b910e0b",
+    "794ccb4433bc0da422306a4532339bf1fa4f090a40a9c24b9964162314af28b6"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "version": "0.6.0",
+  "config": {
+    "profile": 5,
+    "stack": true,
+    "relay": true,
+    "scene": 0,
+    "n": 100,
+    "seed": 554331009,
+    "loss": 0.01,
+    "burst": true,
+    "delay": 4,
+    "threshold": 0.02,
+    "heartbeat": 5,
+    "algorithm": 2,
+    "steps": 600,
+    "rejoin": true
+  },
+  "injections": [],
+  "untilStep": 600,
+  "effective": {
+    "rho": 3,
+    "heartbeat": 1,
+    "relaxation": 1,
+    "edges": 200
+  }
+}

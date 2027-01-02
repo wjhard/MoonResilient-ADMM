@@ -1,0 +1,477 @@
+{
+  "kind": "offline-replay",
+  "id": "MRB-20270102-9010943b",
+  "rounds": 12000,
+  "totals": [
+    {
+      "mode": "binary",
+      "samples": 11949,
+      "eligible": 0,
+      "exposed": 2
+    },
+    {
+      "mode": "lan",
+      "samples": 11949,
+      "eligible": 11543,
+      "exposed": 144
+    },
+    {
+      "mode": "guard",
+      "samples": 11949,
+      "eligible": 255,
+      "exposed": 2
+    }
+  ],
+  "windows": [
+    {
+      "compact": false,
+      "limit": 40,
+      "recorded": 62354,
+      "reencoded": 15238,
+      "saving": 0.7556211309619271
+    },
+    {
+      "compact": false,
+      "limit": 600,
+      "recorded": 777021,
+      "reencoded": 228665,
+      "saving": 0.7057158043347606
+    },
+    {
+      "compact": true,
+      "limit": 40,
+      "recorded": 62200,
+      "reencoded": 15200,
+      "saving": 0.7556270096463023
+    },
+    {
+      "compact": true,
+      "limit": 600,
+      "recorded": 537595,
+      "reencoded": 228722,
+      "saving": 0.5745458942140459
+    }
+  ],
+  "timers": [
+    {
+      "mode": "binary",
+      "stage": 1,
+      "samples": 599,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "binary",
+      "stage": 2,
+      "samples": 600,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "binary",
+      "stage": 3,
+      "samples": 597,
+      "eligible": 0,
+      "exposed": 1
+    },
+    {
+      "mode": "binary",
+      "stage": 4,
+      "samples": 599,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "binary",
+      "stage": 5,
+      "samples": 593,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "binary",
+      "stage": 6,
+      "samples": 592,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "binary",
+      "stage": 7,
+      "samples": 596,
+      "eligible": 0,
+      "exposed": 1
+    },
+    {
+      "mode": "binary",
+      "stage": 8,
+      "samples": 596,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "binary",
+      "stage": 9,
+      "samples": 599,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "binary",
+      "stage": 10,
+      "samples": 600,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "binary",
+      "stage": 11,
+      "samples": 600,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "binary",
+      "stage": 12,
+      "samples": 600,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "binary",
+      "stage": 13,
+      "samples": 600,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "binary",
+      "stage": 14,
+      "samples": 598,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "binary",
+      "stage": 15,
+      "samples": 593,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "binary",
+      "stage": 16,
+      "samples": 594,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "binary",
+      "stage": 17,
+      "samples": 597,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "binary",
+      "stage": 18,
+      "samples": 597,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "binary",
+      "stage": 19,
+      "samples": 600,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "binary",
+      "stage": 20,
+      "samples": 599,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "lan",
+      "stage": 1,
+      "samples": 599,
+      "eligible": 553,
+      "exposed": 13
+    },
+    {
+      "mode": "lan",
+      "stage": 2,
+      "samples": 600,
+      "eligible": 578,
+      "exposed": 8
+    },
+    {
+      "mode": "lan",
+      "stage": 3,
+      "samples": 597,
+      "eligible": 552,
+      "exposed": 18
+    },
+    {
+      "mode": "lan",
+      "stage": 4,
+      "samples": 599,
+      "eligible": 538,
+      "exposed": 11
+    },
+    {
+      "mode": "lan",
+      "stage": 5,
+      "samples": 593,
+      "eligible": 580,
+      "exposed": 10
+    },
+    {
+      "mode": "lan",
+      "stage": 6,
+      "samples": 592,
+      "eligible": 557,
+      "exposed": 15
+    },
+    {
+      "mode": "lan",
+      "stage": 7,
+      "samples": 596,
+      "eligible": 544,
+      "exposed": 22
+    },
+    {
+      "mode": "lan",
+      "stage": 8,
+      "samples": 596,
+      "eligible": 565,
+      "exposed": 15
+    },
+    {
+      "mode": "lan",
+      "stage": 9,
+      "samples": 599,
+      "eligible": 591,
+      "exposed": 4
+    },
+    {
+      "mode": "lan",
+      "stage": 10,
+      "samples": 600,
+      "eligible": 592,
+      "exposed": 2
+    },
+    {
+      "mode": "lan",
+      "stage": 11,
+      "samples": 600,
+      "eligible": 592,
+      "exposed": 0
+    },
+    {
+      "mode": "lan",
+      "stage": 12,
+      "samples": 600,
+      "eligible": 592,
+      "exposed": 5
+    },
+    {
+      "mode": "lan",
+      "stage": 13,
+      "samples": 600,
+      "eligible": 592,
+      "exposed": 2
+    },
+    {
+      "mode": "lan",
+      "stage": 14,
+      "samples": 598,
+      "eligible": 589,
+      "exposed": 3
+    },
+    {
+      "mode": "lan",
+      "stage": 15,
+      "samples": 593,
+      "eligible": 585,
+      "exposed": 3
+    },
+    {
+      "mode": "lan",
+      "stage": 16,
+      "samples": 594,
+      "eligible": 586,
+      "exposed": 1
+    },
+    {
+      "mode": "lan",
+      "stage": 17,
+      "samples": 597,
+      "eligible": 587,
+      "exposed": 1
+    },
+    {
+      "mode": "lan",
+      "stage": 18,
+      "samples": 597,
+      "eligible": 587,
+      "exposed": 1
+    },
+    {
+      "mode": "lan",
+      "stage": 19,
+      "samples": 600,
+      "eligible": 592,
+      "exposed": 3
+    },
+    {
+      "mode": "lan",
+      "stage": 20,
+      "samples": 599,
+      "eligible": 591,
+      "exposed": 7
+    },
+    {
+      "mode": "guard",
+      "stage": 1,
+      "samples": 599,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "guard",
+      "stage": 2,
+      "samples": 600,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "guard",
+      "stage": 3,
+      "samples": 597,
+      "eligible": 0,
+      "exposed": 1
+    },
+    {
+      "mode": "guard",
+      "stage": 4,
+      "samples": 599,
+      "eligible": 7,
+      "exposed": 0
+    },
+    {
+      "mode": "guard",
+      "stage": 5,
+      "samples": 593,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "guard",
+      "stage": 6,
+      "samples": 592,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "guard",
+      "stage": 7,
+      "samples": 596,
+      "eligible": 0,
+      "exposed": 1
+    },
+    {
+      "mode": "guard",
+      "stage": 8,
+      "samples": 596,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "guard",
+      "stage": 9,
+      "samples": 599,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "guard",
+      "stage": 10,
+      "samples": 600,
+      "eligible": 52,
+      "exposed": 0
+    },
+    {
+      "mode": "guard",
+      "stage": 11,
+      "samples": 600,
+      "eligible": 28,
+      "exposed": 0
+    },
+    {
+      "mode": "guard",
+      "stage": 12,
+      "samples": 600,
+      "eligible": 20,
+      "exposed": 0
+    },
+    {
+      "mode": "guard",
+      "stage": 13,
+      "samples": 600,
+      "eligible": 17,
+      "exposed": 0
+    },
+    {
+      "mode": "guard",
+      "stage": 14,
+      "samples": 598,
+      "eligible": 6,
+      "exposed": 0
+    },
+    {
+      "mode": "guard",
+      "stage": 15,
+      "samples": 593,
+      "eligible": 59,
+      "exposed": 0
+    },
+    {
+      "mode": "guard",
+      "stage": 16,
+      "samples": 594,
+      "eligible": 0,
+      "exposed": 0
+    },
+    {
+      "mode": "guard",
+      "stage": 17,
+      "samples": 597,
+      "eligible": 2,
+      "exposed": 0
+    },
+    {
+      "mode": "guard",
+      "stage": 18,
+      "samples": 597,
+      "eligible": 5,
+      "exposed": 0
+    },
+    {
+      "mode": "guard",
+      "stage": 19,
+      "samples": 600,
+      "eligible": 59,
+      "exposed": 0
+    },
+    {
+      "mode": "guard",
+      "stage": 20,
+      "samples": 599,
+      "eligible": 0,
+      "exposed": 0
+    }
+  ]
+}

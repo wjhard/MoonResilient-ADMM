@@ -1,0 +1,161 @@
+///|
+fn trial(
+  batch : String,
+  id : Int32,
+  n : Int32,
+  profile : String,
+  seed : Int32,
+  relay : Bool,
+  style : String,
+) -> Unit raise @mr.Invalid {
+  let orig = @sc.scene(id, n)
+  let factor = if batch == "units" { seed.to_double() / 100.0 } else { 1.0 }
+  let inputs = orig.nodes.map(x => { ..x, a: x.a * factor, b: x.b * factor, })
+  let nodes = if batch == "clustered" {
+    let reordered = []
+    for rem in 0..<3 {
+      for k, v in inputs {
+        if k % 3 == rem {
+          reordered.push(v)
+        }
+      }
+    }
+    reordered
+  } else if batch == "shuffle" {
+    Array::makei(n, i => inputs[i * seed % n])
+  } else {
+    inputs
+  }
+  let s = if batch == "path" {
+    { ..orig, nodes, edges: @sc.factory(n).edges, }
+  } else {
+    { ..orig, nodes, }
+  }
+  let ch = match profile {
+    "burst" =>
+      {
+        ..@mr.clean(),
+        loss: 0.01,
+        good_bad: 0.08,
+        bad_good: 0.24,
+        burst: 0.95,
+      }
+    "combo" =>
+      { loss: 0.01, good_bad: 0.08, bad_good: 0.24, burst: 0.95, delay: 4, }
+    "mild" => { ..@mr.clean(), loss: 0.1, delay: 1, }
+    "severe" => { ..@mr.clean(), loss: 0.55, delay: 4, }
+    "ui" => { ..@mr.clean(), loss: 0.03, }
+    _ => @mr.clean()
+  }
+  let cfg = { ..@mr.defaults(), seed, channel: ch, }
+  let config = match style {
+    "hb1" | "hb2" | "hb5" => {
+      let hb = if style == "hb1" { 1 } else if style == "hb2" { 2 } else { 5 }
+      {
+        ..cfg,
+        rho: seed.to_double() / 100.0,
+        policy: { ..@mr.policy(), heartbeat: hb, },
+      }
+    }
+    "ui" => s.recommended(id, cfg)
+    "fixed" => cfg
+    "library" => cfg.for_network(n, s.edges)
+    "full" =>
+      { ..s.recommended(id, cfg), policy: { ..@mr.policy(), heartbeat: 1, }, }
+    "std" => { ..s.recommended(id, cfg), algorithm: @mr.Standard, }
+    _ => cfg
+  }
+  let e = @mr.create(s.nodes, s.edges, config~, relay~)
+  let oracle = @v.solve(s.nodes)
+  let mut first = -1
+  let mut first_err = -1.0
+  let mut strict = -1
+  let mut good = 0
+  let mut dropped = 0
+  let mut was = false
+  let mut pass300 = false
+  let mut end_streak = 0
+  let mut stale = 0
+  let budget = if batch == "extra" { 2000 } else { 600 }
+  for t in 1..<=budget {
+    let f = e.run(1)
+    let mut ok = false
+    if f.converged && f.mode == "Global" {
+      let k = @v.kkt(s.nodes, f.nodes.map(x => x.x), oracle.price)
+      if first < 0 {
+        first = t
+        first_err = k
+      }
+      if k <= 0.001 {
+        if strict < 0 {
+          strict = t
+        }
+        good += 1
+        ok = true
+      }
+    }
+    if was && !ok {
+      dropped += 1
+    }
+    was = ok
+    if t == 300 {
+      pass300 = ok
+    }
+    if f.blocked > 0 {
+      stale += 1
+    }
+    end_streak = if ok { end_streak + 1 } else { 0 }
+  }
+  let f = e.frame()
+  let k = @v.kkt(s.nodes, f.nodes.map(x => x.x), oracle.price)
+  let worst = f.nodes.fold(init=0.0, fn(v, x) {
+    Double::max(v, (x.x - oracle.x[x.id]).abs())
+  })
+  println(
+    "\{batch},\{id},\{n},\{profile},\{seed},\{relay},\{style},\{config.rho},\{config.policy.heartbeat},\{first},\{first_err},\{strict},\{good},\{dropped},\{end_streak},\{stale},\{pass300},\{f.converged},\{was},\{f.mode},\{f.sent},\{f.relay_hops},\{f.relayed},\{f.relay_lost},\{f.resyncs},\{f.blocked},\{f.streak},\{f.balance},\{f.primal},\{f.dual},\{k},\{worst},\{(f.cost-oracle.cost).abs()}",
+  )
+}
+
+///|
+fn main {
+  println(
+    "batch,scene,n,profile,seed,relay,style,rho,hb,first,first_kkt,strict,good_ticks,dropouts,end_streak,stale_ticks,pass300,engine,pass_at_budget,mode,sent,hops,accepted,hop_lost,resyncs,blocked,streak,balance,primal,dual,kkt,max_node_err,cost_gap",
+  )
+  for style in ["std", "ui"] {
+    for i in 10000..<11000 {
+      try! trial("baseline", 0, 6, "burst", 1009 + 7919 * i, false, style)
+    }
+  }
+  for id in [0, 2] {
+    for
+      rho in [
+        70, 200, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 4900, 5000,
+        5500, 6000, 6500, 7000, 7500, 8000, 9000, 9702, 10000, 12000, 15000,
+      ] {
+      for policy in ["hb1", "hb2", "hb5"] {
+        try! trial("path", id, 100, "clean", rho, true, policy)
+      }
+    }
+  }
+  for n in [6, 8, 10, 20, 50, 100] {
+    for scale in [1, 10, 100, 1000, 10000] {
+      try! trial("units", 0, n, "clean", scale, true, "ui")
+    }
+    try! trial("clustered", 0, n, "clean", 42, true, "ui")
+  }
+  for step in 1..<100 {
+    if step % 2 != 0 && step % 5 != 0 {
+      try! trial("shuffle", 0, 100, "clean", step, true, "ui")
+    }
+  }
+  for p in ["burst", "combo", "severe"] {
+    for i in 20000..<20020 {
+      try! trial("extra", 0, 100, p, 1009 + 7919 * i, true, "ui")
+    }
+  }
+  for id in [0, 2, 5] {
+    for n in [8, 20, 50, 100] {
+      try! trial("extra", id, n, "clean", 42, true, "ui")
+    }
+  }
+}

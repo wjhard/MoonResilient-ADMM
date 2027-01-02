@@ -8,6 +8,8 @@ MoonResilient-ADMM simulates distributed price consensus, measures unsatisfied d
 
 ## Dynamic allocation and fixed-position UDP in 0.7.0
 
+The [experiment archive](results/recordings/README.md) contains 37,400 rounds from three two-host Wi-Fi runs, separate loopback tests and historical data. Across [six matched pairs](results/recordings/wifi-pilot/pairs.csv) using the original timer, binary quotes reduced bidirectional application payload by 70.57% compared with text. Run `node scripts/verify-recordings.mjs` to check the saved measurements offline.
+
 Run `moon run examples/dynamic_irrigation --target js` to follow three pumps through a demand increase, a capacity limit and recovery. `Engine::redispatch` validates all node updates before changing any state and discards outstanding quotes from the previous problem.
 
 Run `node scripts/pilot-test.mjs` with Node.js 24 for 32 trials on two loopback processes. The [experiment guide](docs/PILOT.md) covers lossless binary frames, early reply faults, two timer variants, automatic stopping, simulated membership changes and a 10,000-round endurance run. Real two-host tests require two authorized Wi-Fi devices. The kit checks raw traces separately from the original experiments.

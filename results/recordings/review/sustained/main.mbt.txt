@@ -1,0 +1,82 @@
+///|
+fn one(seed : Int32, strategy : Int32) -> Unit raise @mr.Invalid {
+  let s = @sc.plant(6)
+  let sol = @v.solve(s.nodes)
+  let base = @mr.defaults()
+  let config = {
+    ..base,
+    algorithm: if strategy == 0 {
+      @mr.Standard
+    } else {
+      @mr.Adaptive
+    },
+    seed,
+    channel: {
+      ..@mr.clean(),
+      good_bad: 0.08,
+      bad_good: 0.24,
+      burst: 0.95,
+      loss: 0.01,
+    },
+  }
+  let e = @mr.create(s.nodes, s.edges, config~, relay=strategy == 3)
+  let mut hit = 0
+  let mut consecutive = 0
+  let mut stable = 0
+  let mut to_hit = 0
+  let mut to_stable = 0
+  let mut last = 0
+  let mut endpoint = false
+  let mut errs = 0
+  let mut nofresh = 0
+  let mut lowstreak = 0
+  let mut numeric = 0
+  for t in 1..<=600 {
+    let f = e.run(1)
+    let kkt = @v.kkt(s.nodes, f.nodes.map(n => n.x), sol.price)
+    let ok = f.converged && f.mode == "Global" && kkt <= 0.001
+    endpoint = ok
+    if ok {
+      if hit == 0 {
+        hit = t
+        to_hit = f.sent
+      }
+      consecutive += 1
+      if consecutive == 30 && stable == 0 {
+        stable = t
+        to_stable = f.sent
+      }
+    } else {
+      if hit > 0 {
+        errs += 1
+        if kkt > 0.001 ||
+          f.primal > 0.001 ||
+          f.dual > 0.001 ||
+          f.balance > 0.001 {
+          numeric += 1
+        } else if f.blocked > 0 {
+          nofresh += 1
+        } else {
+          lowstreak += 1
+        }
+      }
+      consecutive = 0
+    }
+    last = f.sent
+  }
+  println(
+    "\{seed},\{strategy},\{hit},\{to_hit},\{stable},\{to_stable},\{last},\{consecutive},\{endpoint},\{errs},\{numeric},\{nofresh},\{lowstreak}",
+  )
+}
+
+///|
+fn main {
+  println(
+    "seed,method,hit,to_hit,stable,to_stable,sent,end_streak,final,post_fail,post_numeric,post_stale_only,post_other",
+  )
+  for i in 10000..<11000 {
+    for strategy in [0, 2, 3] {
+      try! one(1009 + 7919 * i, strategy)
+    }
+  }
+}
